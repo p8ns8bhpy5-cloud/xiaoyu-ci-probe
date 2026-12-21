@@ -6,15 +6,15 @@
 	<array>
 		<dict>
 			<key>footerText</key>
-			<string>Match it to your real notch</string>
+			<string>与真实刘海对齐</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Calibration</string>
+			<string>校准</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Width offset (pt)</string>
+			<string>宽度偏移（pt）</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -38,7 +38,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Height offset (pt)</string>
+			<string>高度偏移（pt）</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -62,7 +62,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Corner roundness</string>
+			<string>圆角圆润度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -86,7 +86,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Flash calibration outline</string>
+			<string>闪烁校准轮廓</string>
 			<key>action</key>
 			<string>calibrate</string>
 			<key>cell</key>
@@ -94,7 +94,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Reset calibration</string>
+			<string>重置校准</string>
 			<key>action</key>
 			<string>resetCalibration</string>
 			<key>cell</key>
@@ -102,17 +102,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Keeps it on screen</string>
+			<string>让刘海保持显示</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Virtual notch</string>
+			<string>虚拟刘海</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Virtual notch</string>
+			<string>虚拟刘海</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -126,7 +126,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Show when idle</string>
+			<string>空闲时显示</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -138,11 +138,11 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Landscape and reset</string>
+			<string>横屏与重置</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Landscape &amp; reset</string>
+			<string>横屏与重置</string>
 		</dict>
 		<dict>
 			<key>validValues</key>
@@ -152,8 +152,8 @@
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>Normal Landscape</string>
-				<string>Actual Landscape</string>
+				<string>普通横屏</string>
+				<string>实际横屏</string>
 			</array>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
@@ -168,7 +168,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Reset all settings</string>
+			<string>重置所有设置</string>
 			<key>action</key>
 			<string>resetAllSettings</string>
 			<key>cell</key>
@@ -176,6 +176,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Notch &amp; calibration</string>
+	<string>刘海与校准</string>
 </dict>
 </plist>

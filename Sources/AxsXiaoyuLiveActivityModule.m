@@ -19,7 +19,8 @@
 }
 
 - (BOOL)wanted {
-    return [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_isEnabled];
+    AxsXiaoyuConfig *config = [AxsXiaoyuConfig axs_xiaoyu_shared];
+    return [config axs_xiaoyu_isEnabled] && [config axs_xiaoyu_boolForKey:@"expLiveActivities" defaultValue:NO];
 }
 
 - (void)start {

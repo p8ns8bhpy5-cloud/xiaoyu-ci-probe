@@ -6,11 +6,11 @@
 	<array>
 		<dict>
 			<key>footerText</key>
-			<string>Drop Down hangs below, Sides sits beside</string>
+			<string>下拉悬在刘海下方，两侧位于刘海两边</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Style</string>
+			<string>样式</string>
 		</dict>
 		<dict>
 			<key>validValues</key>
@@ -21,9 +21,9 @@
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>Drop Down</string>
-				<string>Sides</string>
-				<string>Auto</string>
+				<string>下拉</string>
+				<string>两侧</string>
+				<string>自动</string>
 			</array>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
@@ -38,11 +38,11 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>An outline around the notch</string>
+			<string>在刘海周围显示一圈描边</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Highlight</string>
+			<string>高亮</string>
 		</dict>
 		<dict>
 			<key>set</key>
@@ -54,7 +54,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Highlight</string>
+			<string>高亮</string>
 			<key>key</key>
 			<string>edgeStyleHighlight</string>
 			<key>dsBit</key>
@@ -64,7 +64,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Highlight opacity</string>
+			<string>高亮不透明度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -90,7 +90,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Auto highlight</string>
+			<string>自动高亮</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -102,7 +102,7 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Fades it while the notch is open</string>
+			<string>刘海打开时让状态栏淡化</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -110,7 +110,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Fade status bar</string>
+			<string>状态栏淡出</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -122,7 +122,7 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Tap the notch to open hidden activities</string>
+			<string>点击刘海打开隐藏的活动</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -130,7 +130,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Hide into notch</string>
+			<string>收进刘海</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -142,13 +142,13 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>How long it stays open</string>
+			<string>保持展开的时长</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Auto minimize delay</string>
+			<string>自动收起延迟</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -172,13 +172,13 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Size</string>
+			<string>尺寸</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Sides width</string>
+			<string>两侧宽度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -206,7 +206,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Drop Down height</string>
+			<string>下拉高度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -234,7 +234,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Expanded margin</string>
+			<string>展开边距</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -258,13 +258,13 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Size and roundness</string>
+			<string>尺寸与圆润度</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Roundness</string>
+			<string>圆润度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -288,11 +288,11 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Shrinks long text to fit</string>
+			<string>长文本自动缩小以适应宽度</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Font</string>
+			<string>字体</string>
 		</dict>
 		<dict>
 			<key>validValues</key>
@@ -304,8 +304,8 @@
 			<key>validTitles</key>
 			<array>
 				<string>SF Pro</string>
-				<string>Rounded</string>
-				<string>Serif</string>
+				<string>圆体</string>
+				<string>衬线体</string>
 			</array>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
@@ -322,7 +322,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Shrink long text</string>
+			<string>长文本自动缩小</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -334,17 +334,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Hide it in its own app and in screenshots</string>
+			<string>在所属应用内和截图中隐藏</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Visibility</string>
+			<string>可见性</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Hide inside its app</string>
+			<string>在该应用内隐藏</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -358,7 +358,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Hide in screenshots</string>
+			<string>截图中隐藏</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -370,6 +370,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Appearance</string>
+	<string>外观</string>
 </dict>
 </plist>

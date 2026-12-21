@@ -25,7 +25,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 - (NSMutableArray *)specifiers {
     if (!_specifiers) {
         NSMutableArray *items = [NSMutableArray array];
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"Choose app" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"选择应用" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
         NSString *chosen = [self axs_readString:@"holdApp"];
         Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
         NSMutableArray<NSDictionary *> *apps = [NSMutableArray array];

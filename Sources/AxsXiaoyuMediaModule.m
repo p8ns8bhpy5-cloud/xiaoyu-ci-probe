@@ -84,7 +84,8 @@ static NSString *axs_strings_from_data(NSData *data) {
 }
 
 - (BOOL)wanted {
-    return [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_isEnabled];
+    AxsXiaoyuConfig *config = [AxsXiaoyuConfig axs_xiaoyu_shared];
+    return [config axs_xiaoyu_isEnabled] && [config axs_xiaoyu_boolForKey:@"media" defaultValue:YES];
 }
 
 - (void)start {
@@ -213,7 +214,9 @@ static NSString *axs_mr_const(void *handle, const char *name) {
 - (void)prefsDidChange {
     if (![self wanted]) {
         [self clear];
+        return;
     }
+    [self refresh];
 }
 
 #pragma mark - 快照与投递
@@ -324,7 +327,11 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
         return;
     }
 
-    // 暂停后音乐卡仍保留在岛上，不随暂停消失。
+    // 暂停保留由 pausedMedia 开关控制：关闭时暂停即清卡；开启时保留在岛上。
+    if (!playing && ![[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"pausedMedia" defaultValue:YES]) {
+        [self clear];
+        return;
+    }
 
     NSData *artworkData = [info[self.keyArtwork] isKindOfClass:[NSData class]] ? info[self.keyArtwork] : nil;
     UIImage *artwork = nil;

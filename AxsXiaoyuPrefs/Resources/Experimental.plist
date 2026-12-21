@@ -6,7 +6,7 @@
 	<array>
 		<dict>
 			<key>label</key>
-			<string>Developer</string>
+			<string>开发者</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -18,11 +18,11 @@
 			<key>get</key>
 			<string>buildVersion:</string>
 			<key>label</key>
-			<string>Actual build version</string>
+			<string>当前构建版本</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>What's New pop-up</string>
+			<string>“更新内容”弹窗</string>
 			<key>action</key>
 			<string>showWhatsNewPopup</string>
 			<key>cell</key>
@@ -30,7 +30,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Check for updates now</string>
+			<string>立即检查更新</string>
 			<key>action</key>
 			<string>checkForUpdatesNow</string>
 			<key>cell</key>
@@ -38,7 +38,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Preview update alert</string>
+			<string>预览更新弹窗</string>
 			<key>action</key>
 			<string>previewUpdateAlert</string>
 			<key>cell</key>
@@ -46,7 +46,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Copy diagnostics</string>
+			<string>复制诊断信息</string>
 			<key>action</key>
 			<string>copyDiagnostics</string>
 			<key>cell</key>
@@ -54,7 +54,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Modernize GLOBAL</string>
+			<string>全局现代化</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -62,7 +62,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Modernize GLOBAL</string>
+			<string>全局现代化</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -74,7 +74,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Pop-ups in the notch</string>
+			<string>刘海内弹窗</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -82,7 +82,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Pop-ups in the notch</string>
+			<string>刘海内弹窗</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -94,7 +94,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Show a test pop-up</string>
+			<string>显示测试弹窗</string>
 			<key>action</key>
 			<string>showTestPopup</string>
 			<key>cell</key>
@@ -102,7 +102,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Clipboard</string>
+			<string>剪贴板</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -110,7 +110,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Clipboard</string>
+			<string>剪贴板</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -122,7 +122,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Status bar</string>
+			<string>状态栏</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -130,7 +130,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Clear the status bar</string>
+			<string>清空状态栏</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -142,7 +142,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>More</string>
+			<string>更多</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -150,7 +150,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Notifications in notch</string>
+			<string>刘海内通知</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -164,7 +164,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>One-sided Sides</string>
+			<string>单侧显示</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -178,7 +178,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Shazam animations</string>
+			<string>Shazam 动画</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -190,7 +190,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Global Live Activities</string>
+			<string>全局实时活动</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -198,7 +198,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Global Live Activities</string>
+			<string>全局实时活动</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -212,7 +212,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Minimized View</string>
+			<string>最小化视图</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -224,7 +224,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Motion</string>
+			<string>动效</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
@@ -232,7 +232,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Blur</string>
+			<string>模糊</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -244,7 +244,7 @@
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Blur strength</string>
+			<string>模糊强度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -268,6 +268,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Experimental</string>
+	<string>实验功能</string>
 </dict>
 </plist>

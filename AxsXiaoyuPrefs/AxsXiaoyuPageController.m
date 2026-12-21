@@ -110,11 +110,11 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 }
 
 - (void)resetAllSettings {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Reset All Settings?"
-                                                                   message:@"Every Xiaoyu setting goes back to its default"
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"重置所有设置？"
+                                                                   message:@"小雨的所有设置都会恢复为默认值"
                                                             preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"重置" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
         CFArrayRef keys = CFPreferencesCopyKeyList((__bridge CFStringRef)kAxsXiaoyuPrefsDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
         if (keys != NULL) {
             CFPreferencesSetMultiple(NULL, keys, (__bridge CFStringRef)kAxsXiaoyuPrefsDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);

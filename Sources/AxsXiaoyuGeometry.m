@@ -47,8 +47,10 @@ AxsXiaoyuLayout AxsXiaoyuLayoutMake(CGFloat widthOffset, CGFloat heightOffset, N
     }
     layout.notchWidth = MAX(1.0, layout.notchWidth + widthOffset);
     layout.notchHeight = MAX(1.0, layout.notchHeight + heightOffset);
-    CGFloat roundness = MIN(1.0, MAX(0.0, [config axs_xiaoyu_doubleForKey:@"notchRoundness" defaultValue:1.0]));
-    layout.notchRadius = layout.notchHeight * roundness * 0.5;
+    CGFloat mainRoundness = [config axs_xiaoyu_doubleForKey:@"roundness" defaultValue:1.0];
+    CGFloat calRoundness = [config axs_xiaoyu_doubleForKey:@"notchRoundness" defaultValue:1.0];
+    CGFloat roundness = MAX(0.0, mainRoundness) * MIN(1.0, MAX(0.0, calRoundness));
+    layout.notchRadius = MIN(layout.notchHeight * 0.5, layout.notchHeight * 0.5 * roundness);
     layout.landscape = NO;
     return layout;
 }

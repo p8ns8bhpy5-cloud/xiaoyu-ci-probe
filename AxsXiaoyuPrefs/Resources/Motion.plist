@@ -6,13 +6,13 @@
 	<array>
 		<dict>
 			<key>label</key>
-			<string>Springs</string>
+			<string>弹簧动效</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Bounciness</string>
+			<string>弹性</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -36,13 +36,13 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Wobble and speed</string>
+			<string>晃动与速度</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Animation speed</string>
+			<string>动画速度</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -66,15 +66,15 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>How far it stretches</string>
+			<string>拉伸幅度</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Stretch</string>
+			<string>拉伸</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Stretchiness</string>
+			<string>拉伸弹性</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -98,17 +98,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Quick vibrations</string>
+			<string>轻快振动</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Feedback</string>
+			<string>反馈</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Haptic feedback</string>
+			<string>振动反馈</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -120,17 +120,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>How cards grow and move</string>
+			<string>卡片如何展开与移动</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Effects</string>
+			<string>特效</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Morph from the notch</string>
+			<string>从刘海变形展开</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -144,7 +144,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Size-based speed</string>
+			<string>按尺寸调整速度</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -156,6 +156,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Motion</string>
+	<string>动效</string>
 </dict>
 </plist>

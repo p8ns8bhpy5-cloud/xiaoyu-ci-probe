@@ -6,17 +6,17 @@
 	<array>
 		<dict>
 			<key>footerText</key>
-			<string>Your music in the notch</string>
+			<string>刘海内的音乐</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Now playing</string>
+			<string>正在播放</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Now playing</string>
+			<string>正在播放</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -30,7 +30,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Artwork glow</string>
+			<string>封面光晕</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -44,7 +44,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Show song title</string>
+			<string>显示歌曲标题</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -58,7 +58,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Keep paused music</string>
+			<string>暂停音乐后保留卡片</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -70,17 +70,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Calls in the notch</string>
+			<string>刘海内显示通话</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Calls</string>
+			<string>通话</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Calls</string>
+			<string>通话</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -94,7 +94,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Expand for incoming calls</string>
+			<string>来电时展开</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -108,7 +108,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Call time next to icon</string>
+			<string>图标旁显示通话时长</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -122,7 +122,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Hide incoming call banner</string>
+			<string>隐藏来电横幅</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -136,7 +136,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Missed calls</string>
+			<string>未接来电</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -148,17 +148,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Volume and ringer in the notch</string>
+			<string>刘海内显示音量与铃声</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Volume HUD</string>
+			<string>音量提示</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Ringer &amp; system volume</string>
+			<string>铃声与系统音量</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -170,17 +170,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>What shows in the notch</string>
+			<string>刘海内显示的内容</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>More</string>
+			<string>更多</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Timers &amp; stopwatch</string>
+			<string>计时器与秒表</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -194,7 +194,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Screen recording</string>
+			<string>屏幕录制</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -208,7 +208,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Hide the status bar pill</string>
+			<string>隐藏状态栏胶囊</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -222,7 +222,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Mic &amp; camera</string>
+			<string>麦克风与相机</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -236,7 +236,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Screen mirroring</string>
+			<string>屏幕镜像</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -250,7 +250,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Flashlight</string>
+			<string>手电筒</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -264,7 +264,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>App downloads &amp; updates</string>
+			<string>应用下载与更新</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -276,17 +276,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Extra flashlight looks</string>
+			<string>更多手电筒样式</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Flashlight</string>
+			<string>手电筒</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Advanced flashlight</string>
+			<string>高级手电筒</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -300,7 +300,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Beam style</string>
+			<string>光束样式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -314,7 +314,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Modern beam style</string>
+			<string>新版光束样式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -328,7 +328,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Live colour</string>
+			<string>实时取色</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -340,6 +340,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Notch activities</string>
+	<string>刘海活动</string>
 </dict>
 </plist>

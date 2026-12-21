@@ -6,17 +6,17 @@
 	<array>
 		<dict>
 			<key>footerText</key>
-			<string>Tap it to peek</string>
+			<string>点击即可查看</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>The empty notch</string>
+			<string>空闲的刘海</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Tap for notch peek</string>
+			<string>点击刘海查看</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -38,21 +38,21 @@
 			<key>id</key>
 			<string>holdGesture</string>
 			<key>label</key>
-			<string>Hold gesture</string>
+			<string>长按手势</string>
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Swipe up to close it</string>
+			<string>上滑关闭</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>The notch</string>
+			<string>刘海</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Tap waveform to play/pause</string>
+			<string>点击波形播放/暂停</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -66,7 +66,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Swipe up to dismiss</string>
+			<string>上滑关闭</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -78,17 +78,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Opens the app it came from</string>
+			<string>打开来源应用</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Tap the open notch</string>
+			<string>点击展开的刘海</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Calls: open the call</string>
+			<string>通话：打开通话界面</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -102,7 +102,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Music: open the app</string>
+			<string>音乐：打开应用</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -114,15 +114,15 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>How long it stays open</string>
+			<string>保持展开的时长</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Expanded notch</string>
+			<string>展开的刘海</string>
 		</dict>
 		<dict>
 			<key>label</key>
-			<string>Auto-collapse delay</string>
+			<string>自动折叠延迟</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 		</dict>
@@ -146,6 +146,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Gestures &amp; shortcuts</string>
+	<string>手势与快捷操作</string>
 </dict>
 </plist>

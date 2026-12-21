@@ -16,27 +16,27 @@ typedef struct {
 } AxsXiaoyuHoldOption;
 
 static const AxsXiaoyuHoldOption kAxsXiaoyuHoldQuick[] = {
-    {"flashlight", "notchFlashlight", "Flashlight", "flashlight.on.fill", "#FF9F0A"},
-    {"camera", "camera", "Camera", "camera.fill", "#636366"},
-    {"screenshot", "screenshot", "Screenshot", "camera.viewfinder", "#5E5CE6"},
-    {"playpause", "playpause", "Play / Pause", "playpause.fill", "#FF2D55"},
-    {"clipboard", "clipboard", "Clipboard", "doc.on.clipboard.fill", "#64D2FF"},
+    {"flashlight", "notchFlashlight", "手电筒", "flashlight.on.fill", "#FF9F0A"},
+    {"camera", "camera", "相机", "camera.fill", "#636366"},
+    {"screenshot", "screenshot", "截图", "camera.viewfinder", "#5E5CE6"},
+    {"playpause", "playpause", "播放 / 暂停", "playpause.fill", "#FF2D55"},
+    {"clipboard", "clipboard", "剪贴板", "doc.on.clipboard.fill", "#64D2FF"},
 };
 static const AxsXiaoyuHoldOption kAxsXiaoyuHoldToggles[] = {
-    {"lock", "lock", "Lock iPhone", "lock.fill", "#8E8E93"},
-    {"lowpower", "lowpower", "Low Power Mode", "battery.25", "#FFD60A"},
-    {"rotationlock", "rotationlock", "Rotation lock", "lock.rotation", "#FF453A"},
-    {"controlcenter", "controlcenter", "Control Center", "switch.2", "#FFFFFF"},
-    {"note", "note", "Notes", "note.text", "#FFCC00"},
+    {"lock", "lock", "锁定 iPhone", "lock.fill", "#8E8E93"},
+    {"lowpower", "lowpower", "低电量模式", "battery.25", "#FFD60A"},
+    {"rotationlock", "rotationlock", "旋转锁定", "lock.rotation", "#FF453A"},
+    {"controlcenter", "controlcenter", "控制中心", "switch.2", "#FFFFFF"},
+    {"note", "note", "备忘录", "note.text", "#FFCC00"},
 };
 static const AxsXiaoyuHoldOption kAxsXiaoyuHoldOpen[] = {
-    {"app", "app", "Open app", "square.grid.2x2.fill", "#0A84FF"},
-    {"url", "url", "Open website", "safari.fill", "#007AFF"},
-    {"shortcut", "shortcut", "Run shortcut", "square.on.square", "#BF5AF2"},
+    {"app", "app", "打开应用", "square.grid.2x2.fill", "#0A84FF"},
+    {"url", "url", "打开网站", "safari.fill", "#007AFF"},
+    {"shortcut", "shortcut", "运行快捷指令", "square.on.square", "#BF5AF2"},
 };
 static const AxsXiaoyuHoldOption kAxsXiaoyuHoldContacts[] = {
-    {"message", "message", "Text a contact", "message.fill", "#34C759"},
-    {"call", "call", "Call a contact", "phone.fill", "#30D158"},
+    {"message", "message", "给联系人发信息", "message.fill", "#34C759"},
+    {"call", "call", "给联系人打电话", "phone.fill", "#30D158"},
 };
 
 static NSString *const kAxsXiaoyuDomain = @"com.axs.xiaoyu";
@@ -52,26 +52,26 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
         NSMutableArray *items = [NSMutableArray array];
         NSString *current = [self axs_currentAction];
 
-        PSSpecifier *footer = [PSSpecifier preferenceSpecifierNamed:@"Hold" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil];
-        [footer setProperty:@"Hold the empty notch to do this" forKey:@"footerText"];
+        PSSpecifier *footer = [PSSpecifier preferenceSpecifierNamed:@"长按" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil];
+        [footer setProperty:@"长按空闲刘海时执行此操作" forKey:@"footerText"];
         [items addObject:footer];
-        [items addObject:[self axs_switchForOption:NULL title:@"Nothing" symbol:@"nosign" color:@"#8E8E93" action:@"off" current:current]];
+        [items addObject:[self axs_switchForOption:NULL title:@"无" symbol:@"nosign" color:@"#8E8E93" action:@"off" current:current]];
 
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"Quick" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"快捷操作" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
         [self axs_addOptions:kAxsXiaoyuHoldQuick count:sizeof(kAxsXiaoyuHoldQuick) / sizeof(AxsXiaoyuHoldOption) to:items current:current];
 
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"Toggles" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"开关切换" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
         [self axs_addOptions:kAxsXiaoyuHoldToggles count:sizeof(kAxsXiaoyuHoldToggles) / sizeof(AxsXiaoyuHoldOption) to:items current:current];
 
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"Open" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"打开" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
         [self axs_addOptions:kAxsXiaoyuHoldOpen count:sizeof(kAxsXiaoyuHoldOpen) / sizeof(AxsXiaoyuHoldOption) to:items current:current];
         [items addObject:[self axs_appPickerSpecifier]];
-        [items addObject:[self axs_textSpecifierWithTitle:@"Website" key:@"holdURL" placeholder:@"apple.com" isURL:YES]];
-        [items addObject:[self axs_textSpecifierWithTitle:@"Shortcut name" key:@"holdShortcut" placeholder:@"Add a shortcut name in Settings" isURL:NO]];
+        [items addObject:[self axs_textSpecifierWithTitle:@"网站" key:@"holdURL" placeholder:@"apple.com" isURL:YES]];
+        [items addObject:[self axs_textSpecifierWithTitle:@"快捷指令名称" key:@"holdShortcut" placeholder:@"在设置中填写快捷指令名称" isURL:NO]];
 
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"Contacts" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"联系人" target:self set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
         [self axs_addOptions:kAxsXiaoyuHoldContacts count:sizeof(kAxsXiaoyuHoldContacts) / sizeof(AxsXiaoyuHoldOption) to:items current:current];
-        [items addObject:[self axs_textSpecifierWithTitle:@"Phone number" key:@"holdContact" placeholder:@"Add a phone number in Settings" isURL:NO]];
+        [items addObject:[self axs_textSpecifierWithTitle:@"电话号码" key:@"holdContact" placeholder:@"在设置中填写电话号码" isURL:NO]];
 
         _specifiers = items;
     }
@@ -118,7 +118,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 }
 
 - (PSSpecifier *)axs_appPickerSpecifier {
-    PSSpecifier *spec = [PSSpecifier preferenceSpecifierNamed:@"Choose app" target:self
+    PSSpecifier *spec = [PSSpecifier preferenceSpecifierNamed:@"选择应用" target:self
                                                           set:nil get:nil detail:[AxsXiaoyuAppPickerController class] cell:PSLinkCell edit:nil];
     [spec setProperty:@"appPicker" forKey:@"id"];
     return spec;

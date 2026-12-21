@@ -96,7 +96,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 }
 
 - (void)axs_handleDarwin:(NSString *)note {
-    if ([note isEqualToString:@"com.apple.system.config/network_change"]) [self axs_wifiChanged];
+    if ([note isEqualToString:@"com.apple.system.config.network_change"]) [self axs_wifiChanged];
     else if ([note isEqualToString:@"com.apple.springboard.lockstate"]) [self axs_lockStateChanged];
     else if ([note isEqualToString:@"com.axs.xiaoyu.hotspot"]) [self axs_hotspotChanged];
     else if ([note isEqualToString:@"com.axs.xiaoyu.shazam"]) [self axs_shazamChanged];
@@ -112,10 +112,10 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     UIPasteboard *pb = [UIPasteboard generalPasteboard];
     self.lastPasteboardCount = pb.changeCount;
     NSString *string = pb.string;
-    if (string.length == 0) string = @"Clipboard is empty";
-    AxsXiaoyuActivity *a = [self axs_activity:@"expClipboard" symbol:@"clipboard" title:@"Clipboard"];
+    if (string.length == 0) string = @"剪贴板为空";
+    AxsXiaoyuActivity *a = [self axs_activity:@"expClipboard" symbol:@"clipboard" title:@"剪贴板"];
     a.text = string.length > 40 ? [[string substringToIndex:40] stringByAppendingString:@"…"] : string;
-    a.subtitle = @"Clipboard";
+    a.subtitle = @"剪贴板";
     a.duration = 4.0;
     [self axs_publish:a];
 }
@@ -137,9 +137,9 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     if (call.hasEnded) {
         [self.controller removeActivityWithIdentifier:[self axs_ident:@"calls"]];
         if ([self axs_on:@"missedCalls"] && !call.hasConnected && !call.isOutgoing) {
-            AxsXiaoyuActivity *missed = [self axs_activity:@"calls" symbol:@"call.missed" title:(self.callPeer ?: @"Missed Call")];
-            missed.text = @"Missed Call";
-            missed.title = self.callPeer ?: @"Missed Call";
+            AxsXiaoyuActivity *missed = [self axs_activity:@"calls" symbol:@"call.missed" title:(self.callPeer ?: @"未接来电")];
+            missed.text = @"未接来电";
+            missed.title = self.callPeer ?: @"未接来电";
             missed.duration = 4.0;
             [self axs_publish:missed];
         }
@@ -165,10 +165,10 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     a.kind = AxsXiaoyuActivityKindCall;
     a.callPhase = call.hasConnected ? @"Joined" : @"Incoming";
     a.icon = [UIImage systemImageNamed:(call.hasConnected ? @"person.fill" : @"phone.arrow.down.left")];
-    NSString *peer = self.callPeer ?: @"Call";
+    NSString *peer = self.callPeer ?: @"通话";
     a.text = peer;
     a.title = peer;
-    a.subtitle = call.hasConnected ? @"Call" : @"Incoming call";
+    a.subtitle = call.hasConnected ? @"通话中" : @"来电";
     a.clockDate = self.callStart ?: [NSDate date];
     a.clockTotalDuration = 0;
     a.callCanMute = YES;
@@ -251,11 +251,11 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
             [self.controller removeActivityWithIdentifier:[self axs_ident:@"timer"]];
             return;
         }
-        AxsXiaoyuActivity *a = [self axs_activity:@"timer" symbol:@"timer" title:@"Timer"];
+        AxsXiaoyuActivity *a = [self axs_activity:@"timer" symbol:@"timer" title:@"计时器"];
         a.kind = AxsXiaoyuActivityKindInfo;
         a.clockDate = [active valueForKey:@"fireDate"];
         a.clockCountsDown = YES;
-        a.leadingText = @"Timer";
+        a.leadingText = @"计时器";
         a.staysUntilDismissed = YES;
         [self axs_publish:a];
     } @catch (NSException *e) {}
@@ -278,9 +278,9 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
         a.identifier = [self axs_ident:@"flashlight"];
         a.kind = [self axs_flashlightKind];
         a.icon = [UIImage systemImageNamed:@"flashlight.on.fill"];
-        a.text = @"Flashlight";
-        a.title = @"Flashlight";
-        a.subtitle = @"On";
+        a.text = @"手电筒";
+        a.title = @"手电筒";
+        a.subtitle = @"开";
         a.level = device.torchLevel;
         a.tintColor = [UIColor systemYellowColor];
         a.staysUntilDismissed = YES;
@@ -324,7 +324,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     @try {
         AVCaptureDevice *device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
         if (device == nil || !device.hasTorch) {
-            [self axs_alert:@"Flashlight" message:@"This device has no flashlight" buttons:@[@"OK"]];
+            [self axs_alert:@"手电筒" message:@"此设备没有手电筒" buttons:@[@"好"]];
             return;
         }
         [device lockForConfiguration:nil];
@@ -363,11 +363,11 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
             bundle = [app performSelector:NSSelectorFromString(@"bundleIdentifier")];
         }
     } @catch (NSException *e) {}
-    NSString *title = @"Cancelled";
+    NSString *title = @"已取消";
     NSString *symbol = @"arrow.down.app.fill";
-    if ([note.name containsString:@"DidStart"]) title = @"Installing";
-    else if ([note.name containsString:@"DidInstall"]) title = @"Done";
-    else if ([note.name containsString:@"Fail"]) { title = @"Failed"; symbol = @"exclamationmark.circle.fill"; }
+    if ([note.name containsString:@"DidStart"]) title = @"正在安装";
+    else if ([note.name containsString:@"DidInstall"]) title = @"已完成";
+    else if ([note.name containsString:@"Fail"]) { title = @"失败"; symbol = @"exclamationmark.circle.fill"; }
     AxsXiaoyuActivity *a = [self axs_activity:@"appInstalls" symbol:symbol title:title];
     if (bundle != nil) {
         a.launchBundleIdentifier = bundle;
@@ -412,8 +412,8 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
             [self.controller removeActivityWithIdentifier:[self axs_ident:@"mirroring"]];
             return;
         }
-        AxsXiaoyuActivity *a = [self axs_activity:@"mirroring" symbol:@"airplayvideo" title:@"Screen Mirroring"];
-        a.subtitle = @"Screen is shared";
+        AxsXiaoyuActivity *a = [self axs_activity:@"mirroring" symbol:@"airplayvideo" title:@"屏幕镜像"];
+        a.subtitle = @"正在共享屏幕";
         a.staysUntilDismissed = YES;
         [self axs_publish:a];
     } @catch (NSException *e) {}
@@ -436,7 +436,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
         }
         BOOL camera = (state & 2) != 0;
         AxsXiaoyuActivity *a = [self axs_activity:@"sensorDot" symbol:(camera ? @"camera.fill" : @"mic.fill")
-                                            title:(camera ? @"Camera" : @"Microphone")];
+                                            title:(camera ? @"相机" : @"麦克风")];
         a.tintColor = camera ? [UIColor systemGreenColor] : [UIColor systemOrangeColor];
         a.staysUntilDismissed = YES;
         [self axs_publish:a];
@@ -459,7 +459,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
             }
         }
         BOOL offline = (ssid.length == 0);
-        if (offline) ssid = @"Offline";
+        if (offline) ssid = @"未连接";
         AxsXiaoyuActivity *a = [self axs_activity:@"wifi" symbol:(offline ? @"wifi.exclamationmark" : @"wifi") title:ssid];
         a.duration = 3.0;
         [self axs_publish:a];
@@ -469,8 +469,8 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 #pragma mark - 飞行模式（RadiosPreferences）
 
 - (void)axs_registerDarwinObservers {
-    const char *names[] = {"com.apple.system.config/network_change", "com.apple.springboard.lockstate",
-                            "com.axs.xiaoyu.hotspot", "com.axs.xia.shazam"};
+    const char *names[] = {"com.apple.system.config.network_change", "com.apple.springboard.lockstate",
+                            "com.axs.xiaoyu.hotspot", "com.axs.xiaoyu.shazam"};
     for (int i = 0; i < 4; i++) {
         CFNotificationCenterAddObserver(_darwinCenter, (__bridge const void *)self, AxsXyExtrasDarwinHandler,
             CFStringCreateWithCString(NULL, names[i], kCFStringEncodingUTF8), NULL,
@@ -486,7 +486,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     if (![self axs_on:@"airplane"]) return;
     BOOL on = [self axs_airplaneOn];
     AxsXiaoyuActivity *a = [self axs_activity:@"airplane" symbol:(on ? @"airplane" : @"airplane.circle")
-                                        title:(on ? @"Airplane Mode" : @"Airplane Mode Off")];
+                                        title:(on ? @"飞行模式" : @"飞行模式已关闭")];
     a.duration = 3.0;
     [self axs_publish:a];
 }
@@ -510,7 +510,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
         id v = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("hotspotDevices"), CFSTR("com.axs.xiaoyu")));
         NSInteger devices = [v integerValue];
         AxsXiaoyuActivity *a = [self axs_activity:@"expHotspot" symbol:@"antenna.radiowaves.left.and.right"
-                                        title:[NSString stringWithFormat:@"Hotspot · %ld", (long)devices]];
+                                        title:[NSString stringWithFormat:@"热点 · %ld", (long)devices]];
         a.duration = 3.0;
         [self axs_publish:a];
     } @catch (NSException *e) {}
@@ -528,7 +528,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     if (![self axs_on:@"lowPower"]) return;
     BOOL on = [NSProcessInfo processInfo].isLowPowerModeEnabled;
     AxsXiaoyuActivity *a = [self axs_activity:@"lowPower" symbol:(on ? @"battery.25" : @"battery.100")
-                                        title:(on ? @"Low Power On" : @"Low Power Off")];
+                                        title:(on ? @"低电量模式已开启" : @"低电量模式已关闭")];
     a.duration = 3.0;
     [self axs_publish:a];
 }
@@ -548,7 +548,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     if (count == self.lastPasteboardCount) return;
     self.lastPasteboardCount = count;
     if ([UIPasteboard generalPasteboard].string.length == 0) return;
-    AxsXiaoyuActivity *a = [self axs_activity:@"expClipboard" symbol:@"clipboard.copied" title:@"Copied"];
+    AxsXiaoyuActivity *a = [self axs_activity:@"expClipboard" symbol:@"clipboard.copied" title:@"已复制"];
     a.duration = 2.0;
     [self axs_publish:a];
 }
@@ -559,7 +559,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     BOOL locked = [self axs_isLocked];
     if (locked) return;
     if ([self axs_on:@"unlock"]) {
-        AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"Unlocked"];
+        AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"已解锁"];
         a.duration = 1.5;
         [self axs_publish:a];
     }
@@ -595,10 +595,10 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     NSCalendar *cal = [NSCalendar currentCalendar];
     NSInteger hour = [[cal components:NSCalendarUnitHour fromDate:now] hour];
     NSString *text, *symbol;
-    if (hour < 12) { text = @"Good morning"; symbol = @"sun.haze.fill"; }
-    else if (hour < 18) { text = @"Good afternoon"; symbol = @"sun.max"; }
-    else if (hour < 22) { text = @"Good evening"; symbol = @"sun.max.fill"; }
-    else { text = @"Good night"; symbol = @"moon.zzz.fill"; }
+    if (hour < 12) { text = @"早上好"; symbol = @"sun.haze.fill"; }
+    else if (hour < 18) { text = @"下午好"; symbol = @"sun.max"; }
+    else if (hour < 22) { text = @"晚上好"; symbol = @"sun.max.fill"; }
+    else { text = @"晚安"; symbol = @"moon.zzz.fill"; }
     AxsXiaoyuActivity *a = [self axs_activity:@"greeting" symbol:symbol title:text];
     a.duration = 3.0;
     [self axs_publish:a];
@@ -610,13 +610,13 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     fmt.dateFormat = @"MM-dd";
     NSString *today = [fmt stringFromDate:[NSDate date]];
     NSDictionary *days = @{
-        @"01-01": @[@"Happy New Year!", @"party.popper.fill"],
-        @"02-14": @[@"Happy Valentine's Day", @"heart.fill"],
-        @"04-01": @[@"Nice try, April Fools'", @"theatermasks.fill"],
-        @"10-31": @[@"Happy Halloween", @"moon.stars.fill"],
-        @"12-24": @[@"Merry Christmas Eve", @"gift.fill"],
-        @"12-25": @[@"Merry Christmas", @"gift.fill"],
-        @"12-31": @[@"Last day of the year", @"chevron.right"],
+        @"01-01": @[@"新年快乐！", @"party.popper.fill"],
+        @"02-14": @[@"情人节快乐", @"heart.fill"],
+        @"04-01": @[@"愚人节快乐", @"theatermasks.fill"],
+        @"10-31": @[@"万圣节快乐", @"moon.stars.fill"],
+        @"12-24": @[@"平安夜快乐", @"gift.fill"],
+        @"12-25": @[@"圣诞快乐", @"gift.fill"],
+        @"12-31": @[@"今年的最后一天", @"chevron.right"],
     };
     NSArray *entry = days[today];
     if (entry == nil) return;
@@ -636,7 +636,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     }
     BOOL listening = [state isEqualToString:@"listening"];
     AxsXiaoyuActivity *a = [self axs_activity:@"expShazam" symbol:(listening ? @"waveform" : @"music.note")
-                                        title:(listening ? @"Listening" : state)];
+                                        title:(listening ? @"正在识别" : state)];
     a.duration = listening ? 0 : 4.0;
     a.staysUntilDismissed = listening;
     [self axs_publish:a];
@@ -677,7 +677,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
                 if ([t isKindOfClass:[NSString class]]) [titles addObject:t];
             }
         }
-        if (titles.count == 0) [titles addObject:@"OK"];
+        if (titles.count == 0) [titles addObject:@"好"];
         if ([self.controller respondsToSelector:@selector(presentAlertWithTitle:message:buttons:preferred:choice:)]) {
             [self.controller presentAlertWithTitle:title message:(message ?: @"") buttons:titles preferred:(NSInteger)titles.count - 1 choice:nil];
         }
@@ -705,7 +705,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
                 if (me == nil) return;
                 BOOL locked = [name isEqualToString:@"lock"];
                 AxsXiaoyuActivity *a = [me axs_activity:@"rotationLock" symbol:(locked ? @"lock.rotation" : @"lock.open.rotation")
-                                                    title:(locked ? @"Rotation Locked" : @"Rotation Unlocked")];
+                                                    title:(locked ? @"旋转已锁定" : @"旋转已解锁")];
                 a.duration = 2.0;
                 [me axs_publish:a];
             });

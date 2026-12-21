@@ -166,7 +166,7 @@
     CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
     const char *names[] = {
         "com.apple.springboard.lockstate", "com.apple.springboard.hasBlankedScreen",
-        "com.axs.xiaoyu.prefs", "com.axs.xiaoyu.calibrate", "com.axs.xiaoyu.diagnose",
+        "com.axs.xiaoyu/prefs", "com.axs.xiaoyu.prefs", "com.axs.xiaoyu.calibrate", "com.axs.xiaoyu.diagnose",
         "com.axs.xiaoyu.testpopup", "com.axs.xiaoyu.popup.whatsnew", "com.axs.xiaoyu.updatecheck",
         "com.axs.xiaoyu.updatepreview",
     };
@@ -174,6 +174,18 @@
         CFNotificationCenterAddObserver(center, (__bridge const void *)self, AxsXiaoyuDarwinHandler,
             CFStringCreateWithCString(NULL, names[i], kCFStringEncodingUTF8), NULL,
             CFNotificationSuspensionBehaviorDeliverImmediately);
+        // 面板/发布端存在斜杠与点号两种历史命名，统一同时注册两种，避免漏收通知。
+        NSString *orig = [NSString stringWithCString:names[i] encoding:NSUTF8StringEncoding];
+        NSString *alt = nil;
+        if ([orig hasPrefix:@"com.axs.xiaoyu."]) {
+            alt = [@"com.axs.xiaoyu/" stringByAppendingString:[orig substringFromIndex:@"com.axs.xiaoyu.".length]];
+        } else if ([orig hasPrefix:@"com.axs.xiaoyu/"]) {
+            alt = [@"com.axs.xiaoyu." stringByAppendingString:[orig substringFromIndex:@"com.axs.xiaoyu/".length]];
+        }
+        if (alt.length > 0) {
+            CFNotificationCenterAddObserver(center, (__bridge const void *)self, AxsXiaoyuDarwinHandler,
+                (__bridge CFStringRef)alt, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        }
     }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(frontmostChanged:)
         name:@"UIApplicationDidBecomeActiveNotification" object:nil];
@@ -193,25 +205,28 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)handleDarwin:(NSString *)note {
-    if ([note isEqualToString:@"com.axs.xiaoyu.prefs"]) {
+    NSString *norm = [note hasPrefix:@"com.axs.xiaoyu/"] ? [@"com.axs.xiaoyu." stringByAppendingString:[note substringFromIndex:@"com.axs.xiaoyu/".length]] : note;
+    if ([norm isEqualToString:@"com.axs.xiaoyu.prefs"]) {
         [self prefsDidChange];
-    } else if ([note hasPrefix:@"com.apple.springboard."]) {
+    } else if ([norm hasPrefix:@"com.apple.springboard."]) {
         self.isLocked = [self readLocked];
         [self render];
-    } else if ([note isEqualToString:@"com.axs.xiaoyu.calibrate"]) {
+    } else if ([norm isEqualToString:@"com.axs.xiaoyu.calibrate"]) {
         [self.island flashCalibrationWithDuration:2.0];
-    } else if ([note isEqualToString:@"com.axs.xiaoyu.testpopup"]) {
-        [self presentAlertWithTitle:@"DynamicSeth pop-up" message:@"Every pop-up in every app shows up like this" buttons:@[@"Nice"] preferred:0 choice:nil];
-    } else if ([note isEqualToString:@"com.axs.xiaoyu.diagnose"]) {
+    } else if ([norm isEqualToString:@"com.axs.xiaoyu.testpopup"]) {
+        [self presentAlertWithTitle:@"小雨弹窗" message:@"所有应用里的弹窗都会像这样显示在刘海里" buttons:@[@"不错"] preferred:0 choice:nil];
+    } else if ([norm isEqualToString:@"com.axs.xiaoyu.diagnose"]) {
         [self copyDiagnostics];
-    } else if ([note isEqualToString:@"com.axs.xiaoyu.updatecheck"] || [note isEqualToString:@"com.axs.xiaoyu.updatepreview"]) {
-        [self presentAlertWithTitle:@"Xiaoyu" message:@"You're up to date" buttons:@[@"OK"] preferred:0 choice:nil];
-    } else if ([note isEqualToString:@"com.axs.xiaoyu.popup.whatsnew"]) {
-        [self presentAlertWithTitle:@"What's new" message:@"Notch activities, notices and gestures — all in one place." buttons:@[@"Nice"] preferred:0 choice:nil];
+    } else if ([norm isEqualToString:@"com.axs.xiaoyu.updatecheck"] || [norm isEqualToString:@"com.axs.xiaoyu.updatepreview"]) {
+        [self presentAlertWithTitle:@"小雨" message:@"已是最新版本" buttons:@[@"好"] preferred:0 choice:nil];
+    } else if ([norm isEqualToString:@"com.axs.xiaoyu.popup.whatsnew"]) {
+        [self presentAlertWithTitle:@"更新内容" message:@"刘海活动、通知提醒与手势操作，全部集中在这里。" buttons:@[@"不错"] preferred:0 choice:nil];
     }
 }
 
 - (void)prefsDidChange {
+    // 先同步刷新一次快照，避免本回调与 Config 异步 reload 竞态导致仍按旧值布局。
+    @try { [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_reload]; } @catch (NSException *e) {}
     [self reloadLayout];
     for (AxsXiaoyuModule *m in self.modules) {
         @try { [m prefsDidChange]; } @catch (NSException *e) {}
@@ -375,8 +390,10 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     BOOL virtualNotch = [config axs_xiaoyu_boolForKey:@"virtualNotch" defaultValue:NO];
     BOOL virtualIdle = [config axs_xiaoyu_boolForKey:@"virtualNotchIdle" defaultValue:NO];
 
+    BOOL hideIntoNotch = [config axs_xiaoyu_boolForKey:@"hideIntoNotch" defaultValue:NO];
+    BOOL idleNotch = (virtualNotch && virtualIdle) || hideIntoNotch;
     if (!enabled || self.captureHidden || acts.count == 0) {
-        if (!enabled || self.captureHidden || !(virtualNotch && virtualIdle)) {
+        if (!enabled || self.captureHidden || !idleNotch) {
             self.window.hidden = YES;
             [self.island setBodyVisible:NO];
             [self stopCollapseTimer];
@@ -690,14 +707,14 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     } else if ([action isEqualToString:@"app"]) {
         NSString *bundle = [config axs_xiaoyu_valueForKey:@"holdApp" defaultValue:@""];
         if ([bundle isKindOfClass:[NSString class]] && bundle.length > 0) [self openApplication:bundle];
-        else [self presentAlertWithTitle:@"Open app" message:@"Choose an app in Settings" buttons:@[@"OK"] preferred:0 choice:nil];
+        else [self presentAlertWithTitle:@"打开应用" message:@"请在设置中选择一个应用" buttons:@[@"好"] preferred:0 choice:nil];
     } else if ([action isEqualToString:@"url"]) {
         NSString *url = [config axs_xiaoyu_valueForKey:@"holdURL" defaultValue:@""];
         if ([url isKindOfClass:[NSString class]] && url.length > 0) {
             if (![url containsString:@"://"]) url = [@"https://" stringByAppendingString:url];
             [self openURLString:url];
         } else {
-            [self presentAlertWithTitle:@"Open website" message:@"Add a website in Settings" buttons:@[@"OK"] preferred:0 choice:nil];
+            [self presentAlertWithTitle:@"打开网站" message:@"请在设置中添加一个网站" buttons:@[@"好"] preferred:0 choice:nil];
         }
     } else if ([action isEqualToString:@"shortcut"]) {
         NSString *name = [config axs_xiaoyu_valueForKey:@"holdShortcut" defaultValue:@""];
@@ -705,14 +722,14 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
             NSString *encoded = [name stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
             [self openURLString:[NSString stringWithFormat:@"shortcuts://run-shortcut?name=%@", encoded]];
         } else {
-            [self presentAlertWithTitle:@"Run shortcut" message:@"Add a shortcut name in Settings" buttons:@[@"OK"] preferred:0 choice:nil];
+            [self presentAlertWithTitle:@"运行快捷指令" message:@"请在设置中填写快捷指令名称" buttons:@[@"好"] preferred:0 choice:nil];
         }
     } else if ([action isEqualToString:@"message"] || [action isEqualToString:@"call"]) {
         NSString *phone = [config axs_xiaoyu_valueForKey:@"holdContact" defaultValue:@""];
         if ([phone isKindOfClass:[NSString class]] && phone.length > 0) {
                 [self openURLString:[NSString stringWithFormat:@"%@:%@", [action isEqualToString:@"message"] ? @"sms" : @"tel", phone]];
         } else {
-            [self presentAlertWithTitle:([action isEqualToString:@"message"] ? @"Text a contact" : @"Call a contact") message:@"Add a phone number in Settings" buttons:@[@"OK"] preferred:0 choice:nil];
+            [self presentAlertWithTitle:([action isEqualToString:@"message"] ? @"给联系人发信息" : @"给联系人打电话") message:@"请在设置中填写电话号码" buttons:@[@"好"] preferred:0 choice:nil];
         }
     }
 }
@@ -726,14 +743,14 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     @try {
         AVCaptureDevice *device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
         if (device == nil || !device.hasTorch) {
-            [self presentAlertWithTitle:@"Flashlight" message:@"This device has no flashlight" buttons:@[@"OK"] preferred:0 choice:nil];
+            [self presentAlertWithTitle:@"手电筒" message:@"此设备没有手电筒" buttons:@[@"好"] preferred:0 choice:nil];
             return;
         }
         [device lockForConfiguration:nil];
         device.torchMode = (device.torchMode == AVCaptureTorchModeOn) ? AVCaptureTorchModeOff : AVCaptureTorchModeOn;
         [device unlockForConfiguration];
     } @catch (NSException *e) {
-        [self presentAlertWithTitle:@"Flashlight" message:@"This device has no flashlight" buttons:@[@"OK"] preferred:0 choice:nil];
+        [self presentAlertWithTitle:@"手电筒" message:@"此设备没有手电筒" buttons:@[@"好"] preferred:0 choice:nil];
     }
 }
 
@@ -764,9 +781,9 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         BOOL on = ((BOOL (*)(id, SEL, id))objc_msgSend)(mode, get, ^(NSNumber *v){});
         SEL set = NSSelectorFromString(@"setPowerMode:error:");
         ((void (*)(id, SEL, BOOL, id))objc_msgSend)(mode, set, !on, nil);
-        [self showNoticeWithSymbol:(!on ? @"battery.25" : @"battery.100") title:(!on ? @"Low Power On" : @"Low Power Off") duration:1.6];
+        [self showNoticeWithSymbol:(!on ? @"battery.25" : @"battery.100") title:(!on ? @"低电量模式已开启" : @"低电量模式已关闭") duration:1.6];
     } @catch (NSException *e) {
-        [self presentAlertWithTitle:@"Low Power Mode" message:@"Not available on this iOS" buttons:@[@"OK"] preferred:0 choice:nil];
+        [self presentAlertWithTitle:@"低电量模式" message:@"当前 iOS 版本不可用" buttons:@[@"好"] preferred:0 choice:nil];
     }
 }
 
@@ -776,9 +793,9 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         id m = [cls performSelector:NSSelectorFromString(@"sharedInstance")];
         BOOL locked = ((BOOL (*)(id, SEL))objc_msgSend)(m, NSSelectorFromString(@"isUserLocked"));
         ((void (*)(id, SEL))objc_msgSend)(m, locked ? NSSelectorFromString(@"unlock") : NSSelectorFromString(@"lock"));
-        [self showNoticeWithSymbol:(locked ? @"lock.open.rotation" : @"lock.rotation") title:(locked ? @"Rotation Unlocked" : @"Rotation Locked") duration:1.6];
+        [self showNoticeWithSymbol:(locked ? @"lock.open.rotation" : @"lock.rotation") title:(locked ? @"旋转已解锁" : @"旋转已锁定") duration:1.6];
     } @catch (NSException *e) {
-        [self presentAlertWithTitle:@"Rotation lock" message:@"Not available on this iOS" buttons:@[@"OK"] preferred:0 choice:nil];
+        [self presentAlertWithTitle:@"旋转锁定" message:@"当前 iOS 版本不可用" buttons:@[@"好"] preferred:0 choice:nil];
     }
 }
 
@@ -832,7 +849,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (void)copyDiagnostics {
     AxsXiaoyuLayout l = self.layout;
-    NSString *text = [NSString stringWithFormat:@"Xiaoyu diagnostics\n  screen %.0f notch %.0fx%.0f\n  compact %ld sides %.0f chin %.0f margin %.0f roundness %.0f\n  activities %lu",
+    NSString *text = [NSString stringWithFormat:@"小雨诊断信息\n  screen %.0f notch %.0fx%.0f\n  compact %ld sides %.0f chin %.0f margin %.0f roundness %.0f\n  activities %lu",
         l.screenWidth, l.notchWidth, l.notchHeight, (long)l.compactStyle, l.sideWidth, l.chinHeight, l.expandedMargin, l.notchRadius,
         (unsigned long)self.activities.count];
     [UIPasteboard generalPasteboard].string = text;

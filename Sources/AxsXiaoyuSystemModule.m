@@ -283,7 +283,7 @@ static void axs_volumeHook(id self, SEL _cmd, float volume) {
     // 上岛开关开启时，用岛卡替代系统音量条：阻断原生 HUD 展示（音量调节由 AVSystemController
     // 独立处理，不随展示入口被阻断而失效）；开关关闭时放行原生 HUD。
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableVolume" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"expVolumeSystem" defaultValue:YES];
     if (suppress) {
         axs_xiaoyu_log(@"volume: native HUD suppressed (level=%d)", (int)lroundf(volume * 100.0f));
     } else if (g_origVolumeFn) {
@@ -771,8 +771,12 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
 - (void)axs_xiaoyu_statusBarIndicatorsToHide:(BOOL *)hideRecording sensor:(BOOL *)hideSensor {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"recording"];
     AxsXiaoyuActivity *act = [self.controller activityWithIdentifier:ident];
-    *hideRecording = (act != nil);
-    *hideSensor = NO;
+    BOOL hidePill = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"hideRecordingPill" defaultValue:YES];
+    *hideRecording = (act != nil) && hidePill;
+    // 相机/麦克风绿点已在岛上显示时隐藏状态栏原生绿点。
+    AxsXiaoyuActivity *sensorAct = [self.controller activityWithIdentifier:@"axs.x.sensorDot"];
+    BOOL sensorOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"sensorDot" defaultValue:YES];
+    *hideSensor = (sensorAct != nil) && sensorOn;
 }
 
 - (void)prefsDidChange {
@@ -787,12 +791,13 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     NSArray<NSArray<NSString *> *> *pairs = @[
         @[@"screenshot", @"screenshot"],
         @[@"battery", @"battery"],
-        @[@"enableVolume", @"volume"],
-        @[@"enableRecording", @"recording"],
+        @[@"expVolumeSystem", @"volume"],
+        @[@"recording", @"recording"],
         @[@"bluetooth", @"bluetooth"],
         @[@"ringer", @"ringer"],
-        @[@"enableFocus", @"focus"],
-        @[@"enableBiometric", @"biometric"],
+        @[@"focus", @"focus"],
+        @[@"expBiometrics", @"biometric"],
+        @[@"charging", @"battery"],
     ];
     for (NSArray<NSString *> *pair in pairs) {
         if (![self axs_sysEnabled:pair[0]]) {
@@ -930,7 +935,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 #pragma mark - 快照构造
 
 - (void)axs_publishVolumeSnapshot {
-    if (![self axs_gateSwitchKey:@"enableVolume" activitySuffix:@"volume"]) return;
+    if (![self axs_gateSwitchKey:@"expVolumeSystem" activitySuffix:@"volume"]) return;
     float volume = [self axs_queryActiveVolume];
     if (volume < 0) volume = 0.0f;
     [self axs_publishVolumeActivityWithLevel:volume];
@@ -962,7 +967,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 // 音量 hook 事件（SBVolumeControl 回调，level 为 0..1）。
 - (void)axs_publishVolumeEventWithLevel:(float)level {
-    if (![self axs_gateSwitchKey:@"enableVolume" activitySuffix:@"volume"]) return;
+    if (![self axs_gateSwitchKey:@"expVolumeSystem" activitySuffix:@"volume"]) return;
     axs_xiaoyu_log(@"sys event: volume via hook = %d%%", (int)lroundf(MAX(0.0f, MIN(1.0f, level)) * 100.0f));
     [self axs_publishVolumeActivityWithLevel:level];
 }
@@ -982,7 +987,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_publishRecordingSnapshot {
-    if (![self axs_gateSwitchKey:@"enableRecording" activitySuffix:@"recording"]) return;
+    if (![self axs_gateSwitchKey:@"recording" activitySuffix:@"recording"]) return;
     BOOL captured = [self axs_isScreenCaptured];
     axs_xiaoyu_log(@"recording snapshot: captured=%d", captured);
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"recording"];
@@ -1012,7 +1017,6 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_publishBatterySnapshot {
-    if (![self axs_gateSwitchKey:@"battery" activitySuffix:@"battery"]) return;
     NSProcessInfo *info = [NSProcessInfo processInfo];
     BOOL lowPower = [info respondsToSelector:@selector(isLowPowerModeEnabled)]
         ? [info isLowPowerModeEnabled] : NO;
@@ -1021,6 +1025,9 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     device.batteryMonitoringEnabled = YES;
     float level = device.batteryLevel;
     NSUInteger state = (NSUInteger)device.batteryState; // 0 未知 1 未插电 2 充电 3 满电
+    // 充电类（接入电源/充满）看「充电」开关，低电量/低电量模式看「低电量」开关。
+    NSString *gate = (state == 2 || state == 3) ? @"charging" : @"battery";
+    if (![self axs_gateSwitchKey:gate activitySuffix:@"battery"]) return;
 
     NSString *title = nil;
     BOOL charging = (state == 2);
@@ -1322,7 +1329,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 - (void)axs_handleBiometricEvent:(unsigned long long)event {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
-    if (![self axs_sysEnabled:@"enableBiometric"]) {
+    if (![self axs_sysEnabled:@"expBiometrics"]) {
         g_bioOngoing = NO;
         [self.controller removeActivityWithIdentifier:ident];
         return;
@@ -1405,7 +1412,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 - (void)axs_publishBiometricSnapshot:(BOOL)presented {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
-    if (![self axs_sysEnabled:@"enableBiometric"]) {
+    if (![self axs_sysEnabled:@"expBiometrics"]) {
         [self.controller removeActivityWithIdentifier:ident];
         return;
     }
@@ -1436,7 +1443,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_publishFocusSnapshot {
-    if (![self axs_gateSwitchKey:@"enableFocus" activitySuffix:@"focus"]) return;
+    if (![self axs_gateSwitchKey:@"focus" activitySuffix:@"focus"]) return;
     [self axs_publishEventWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"focus"]
                                 symbol:@"moon.fill"
                                  title:@"专注模式" subtitle:nil expireAfter:0];
@@ -1449,7 +1456,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
                                identifier:(nullable NSString *)ident {
     // 录屏开始通知（ReplayKit）：独立录屏开关门控，不受通知总开关影响。
     if ([bundle isEqualToString:@"com.apple.ReplayKitNotifications"]) {
-        if (![self axs_sysEnabled:@"enableRecording"]) return;
+        if (![self axs_sysEnabled:@"recording"]) return;
         // 停止后可能有一条延迟的同名通知到达；先核实当前确实在录制，否则忽略，避免卡常驻。
         if (![self axs_isScreenCaptured]) {
             axs_xiaoyu_log(@"sys: replaykit notification ignored, not captured");
@@ -1462,7 +1469,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         return;
     }
 
-    if (![self axs_sysEnabled:@"enableNotification"]) return;
+    if (![self axs_sysEnabled:@"expNotifNotch"]) return;
 
     NSString *cleanTitle = title.length ? title : (body.length ? body : @"通知");
     NSString *subtitle = (body.length > 0 && title.length > 0) ? body : nil;

@@ -302,7 +302,7 @@
     }
     if (self.activity.lightModeAction) {
         UIButton *mode = [UIButton buttonWithType:UIButtonTypeSystem];
-        [mode setTitle:@"Mode" forState:UIControlStateNormal];
+        [mode setTitle:@"模式" forState:UIControlStateNormal];
         [mode setTintColor:[UIColor systemYellowColor]];
         [mode addTarget:self action:@selector(modeTapped) forControlEvents:UIControlEventTouchUpInside];
         [_levels addArrangedSubview:mode];
@@ -396,7 +396,7 @@
         [_row.heightAnchor constraintEqualToConstant:40.0].active = YES;
     }
     for (UIView *v in _row.arrangedSubviews) [v removeFromSuperview];
-    NSArray<NSString *> *titles = self.activity.alertButtons.count ? self.activity.alertButtons : @[@"OK"];
+    NSArray<NSString *> *titles = self.activity.alertButtons.count ? self.activity.alertButtons : @[@"好"];
     for (NSUInteger i = 0; i < titles.count; i++) {
         UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
         [b setTitle:titles[i] forState:UIControlStateNormal];

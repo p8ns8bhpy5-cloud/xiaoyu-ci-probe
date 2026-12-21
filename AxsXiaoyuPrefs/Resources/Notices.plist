@@ -6,17 +6,17 @@
 	<array>
 		<dict>
 			<key>footerText</key>
-			<string>Charging and battery</string>
+			<string>充电与电池</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Power</string>
+			<string>电源</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Charging</string>
+			<string>充电</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -30,7 +30,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Low battery</string>
+			<string>低电量</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -44,7 +44,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Low Power Mode</string>
+			<string>低电量模式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -56,17 +56,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Ring and silent in the notch</string>
+			<string>刘海内显示响铃与静音</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Sound</string>
+			<string>声音</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Ring / silent</string>
+			<string>响铃 / 静音</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -80,7 +80,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Replace ring/silent pill</string>
+			<string>替换静音/响铃提示条</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -92,17 +92,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>When these turn on or off</string>
+			<string>这些状态开启或关闭时</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Connectivity</string>
+			<string>连接</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Bluetooth &amp; headphones</string>
+			<string>蓝牙与耳机</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -116,7 +116,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Wi-Fi networks</string>
+			<string>Wi-Fi 网络</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -130,7 +130,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Airplane Mode</string>
+			<string>飞行模式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -144,7 +144,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Personal Hotspot</string>
+			<string>个人热点</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -156,17 +156,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>Focus, screenshots and rotation lock</string>
+			<string>专注模式、截图与旋转锁定</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>System</string>
+			<string>系统</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Focus</string>
+			<string>专注模式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -180,7 +180,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Screenshots</string>
+			<string>截图</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -194,7 +194,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Rotation lock</string>
+			<string>旋转锁定</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -206,17 +206,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>A short animation when you unlock</string>
+			<string>解锁时播放一段小动画</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Unlock</string>
+			<string>解锁</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Unlock animation</string>
+			<string>解锁动画</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -230,7 +230,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Only on real unlock</string>
+			<string>仅真实解锁时</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -244,7 +244,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Face ID &amp; Touch ID</string>
+			<string>面容 ID 与触控 ID</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -258,7 +258,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Daily greeting</string>
+			<string>每日问候</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -272,7 +272,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Greet on every unlock</string>
+			<string>每次解锁都问候</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
@@ -286,7 +286,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Special days</string>
+			<string>特殊节日</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -298,17 +298,17 @@
 		</dict>
 		<dict>
 			<key>footerText</key>
-			<string>When a new version is out</string>
+			<string>有新版本时</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Updates</string>
+			<string>更新</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Update alerts</string>
+			<string>更新提醒</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -320,6 +320,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Notices</string>
+	<string>通知提醒</string>
 </dict>
 </plist>

@@ -22,13 +22,13 @@
 			<key>key</key>
 			<string>enabled</string>
 			<key>label</key>
-			<string>Enabled</string>
+			<string>启用</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Customize</string>
+			<string>自定义</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -38,11 +38,11 @@
 			<key>dsColor</key>
 			<string>#9F5BFF</string>
 			<key>dsPlist</key>
-			<string>Appearance</string>
+			<string>外观</string>
 			<key>dsSymbol</key>
 			<string>paintbrush.fill</string>
 			<key>label</key>
-			<string>Appearance</string>
+			<string>外观</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -52,11 +52,11 @@
 			<key>dsColor</key>
 			<string>#FF4F8B</string>
 			<key>dsPlist</key>
-			<string>Motion</string>
+			<string>动效</string>
 			<key>dsSymbol</key>
 			<string>wand.and.stars</string>
 			<key>label</key>
-			<string>Motion</string>
+			<string>动效</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -70,13 +70,13 @@
 			<key>dsSymbol</key>
 			<string>hand.tap.fill</string>
 			<key>label</key>
-			<string>Gestures &amp; shortcuts</string>
+			<string>手势与快捷操作</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Your notch</string>
+			<string>你的刘海</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -90,7 +90,7 @@
 			<key>dsSymbol</key>
 			<string>square.stack.fill</string>
 			<key>label</key>
-			<string>Notch activities</string>
+			<string>刘海活动</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -100,11 +100,11 @@
 			<key>dsColor</key>
 			<string>#FF453A</string>
 			<key>dsPlist</key>
-			<string>Notices</string>
+			<string>通知提醒</string>
 			<key>dsSymbol</key>
 			<string>bell.badge.fill</string>
 			<key>label</key>
-			<string>Notices</string>
+			<string>通知提醒</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -118,7 +118,7 @@
 			<key>dsSymbol</key>
 			<string>iphone</string>
 			<key>label</key>
-			<string>Notch &amp; calibration</string>
+			<string>刘海与校准</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -126,11 +126,11 @@
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsPlist</key>
-			<string>Experimental</string>
+			<string>实验功能</string>
 			<key>id</key>
 			<string>experimental</string>
 			<key>label</key>
-			<string>Experimental</string>
+			<string>实验功能</string>
 		</dict>
 	</array>
 	<key>title</key>
