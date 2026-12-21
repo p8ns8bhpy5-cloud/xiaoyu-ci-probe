@@ -56,6 +56,12 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     [super setPreferenceValue:value specifier:specifier];
     NSString *domain = [specifier propertyForKey:@"defaults"];
+    NSNumber *num = [value isKindOfClass:[NSNumber class]] ? value : nil;
+    NSString *key = [specifier propertyForKey:@"key"];
+    // 滑杆/分段/开关都自己落盘一次（文件 + cfprefsd + 通知），不依赖 Preferences 进程的异步写盘。
+    if (key.length > 0 && num != nil) {
+        axs_xiaoyu_writePreference(key, num, NULL);
+    }
     if (domain.length > 0) CFPreferencesAppSynchronize((__bridge CFStringRef)domain);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                         (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, true);

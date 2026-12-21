@@ -474,6 +474,10 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 - (void)renderCompact:(AxsXiaoyuActivity *)activity animated:(BOOL)animated {
     AxsXiaoyuSize size = [self compactSizeForActivity:activity];
     CGFloat radius = AxsXiaoyuCompactCornerRadius(self.layout);
+    axs_xiaoyu_log(@"layout compact: style=%ld notch=%.1fx%.1f side=%.1f chin=%.1f -> body=%.1fx%.1f r=%.1f",
+        (long)self.layout.compactStyle, self.layout.notchWidth, self.layout.notchHeight,
+        self.layout.sideWidth, self.layout.chinHeight,
+        size.width, size.height, radius);
     self.expanded = NO;
     self.island.expanded = NO;
     [self.island setBodyVisible:YES];
