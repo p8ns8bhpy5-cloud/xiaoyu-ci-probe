@@ -1,0 +1,18 @@
+#!/bin/sh
+# HairIsland postrm：卸载(remove) / 清除配置(purge)后清理运行时残留；
+# 升级(upgrade 等其它阶段)不执行清理。仅删本插件固定路径，不使用通配符、不拼接外部变量。
+
+case "$1" in
+    remove|purge)
+        rm -f /var/mobile/Library/Preferences/com.axs.hairisland.plist
+        rm -f /var/mobile/Library/Preferences/com.axs.hairisland.trace.log
+        rm -f /var/mobile/Library/HairIsland.install.log
+        # 清理 TweakInject 与传统目录副本（本插件自己的固定文件名）。
+        rm -f /var/jb/usr/lib/TweakInject/AxsXiaoyu.dylib
+        rm -f /var/jb/usr/lib/TweakInject/AxsXiaoyu.plist
+        rm -f /var/jb/Library/MobileSubstrate/DynamicLibraries/AxsXiaoyu.dylib
+        rm -f /var/jb/Library/MobileSubstrate/DynamicLibraries/AxsXiaoyu.plist
+        ;;
+esac
+
+exit 0

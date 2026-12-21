@@ -1,0 +1,58 @@
+#!/bin/sh
+# 小雨（Xiaoyu）安装后脚本。
+# 本插件只注入 SpringBoard（刘海岛与系统事件），不涉及守护进程。
+# deb 实体放在传统 DynamicLibraries 目录；NathanLR/ElleKit 真机实际扫描 TweakInject，
+# 本脚本安装后把同一份 dylib + filter 复制到 TweakInject（复制不经过 dpkg 文件清单，
+# 可安全处理父目录缺失 / TweakInject 为符号链接的情况）。
+# 任何一步失败都不阻塞安装（最后 exit 0）；不 killall SpringBoard，手动注销一次即可加载。
+
+JBROOT=""
+for c in /var/jb ""; do
+    if [ -d "$c/Library/MobileSubstrate/DynamicLibraries" ] || [ -d "$c/usr/lib/TweakInject" ]; then
+        JBROOT="$c"
+        break
+    fi
+done
+
+if [ -n "$JBROOT" ]; then
+    DL="$JBROOT/Library/MobileSubstrate/DynamicLibraries"
+    TI="$JBROOT/usr/lib/TweakInject"
+
+    chmod 0755 "$DL/AxsXiaoyu.dylib" 2>/dev/null || true
+    chmod 0644 "$DL/AxsXiaoyu.plist" 2>/dev/null || true
+
+    if [ -d "$DL" ]; then
+        mkdir -p "$TI" 2>/dev/null || true
+        if [ -d "$TI" ]; then
+            for f in "$DL/AxsXiaoyu.dylib" "$DL/AxsXiaoyu.plist"; do
+                [ -f "$f" ] || continue
+                cp -f "$f" "$TI/" 2>/dev/null || true
+                case "$(basename "$f")" in
+                    AxsXiaoyu.dylib) chmod 0755 "$TI/AxsXiaoyu.dylib" 2>/dev/null || true ;;
+                    *.plist)             chmod 0644 "$TI/AxsXiaoyu.plist" 2>/dev/null || true ;;
+                esac
+            done
+        fi
+    fi
+fi
+
+INSTALL_LOG="/var/mobile/Library/HairIsland.install.log"
+{
+    echo "===== HairIsland postinst $(date) ====="
+    echo "JBROOT=[$JBROOT]"
+    echo "DL=$JBROOT/Library/MobileSubstrate/DynamicLibraries"
+    echo "TI=$JBROOT/usr/lib/TweakInject"
+    for p in "$JBROOT/Library/MobileSubstrate/DynamicLibraries/AxsXiaoyu.dylib" \
+             "$JBROOT/Library/MobileSubstrate/DynamicLibraries/AxsXiaoyu.plist" \
+             "$JBROOT/usr/lib/TweakInject/AxsXiaoyu.dylib" \
+             "$JBROOT/usr/lib/TweakInject/AxsXiaoyu.plist"; do
+        if [ -e "$p" ]; then
+            echo "OK   $p ($(stat -f%z "$p" 2>/dev/null || stat -c%s "$p" 2>/dev/null) bytes)"
+        else
+            echo "MISS $p"
+        fi
+    done
+} >> "$INSTALL_LOG" 2>/dev/null || true
+chmod 0666 "$INSTALL_LOG" 2>/dev/null || true
+
+exit 0
