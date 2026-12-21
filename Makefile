@@ -9,7 +9,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = AxsXiaoyu
 AxsXiaoyu_FILES = $(wildcard Hooks/*.xm Sources/*.m)
-AxsXiaoyu_CFLAGS = -fobjc-arc -I./Headers -I./Sources -Wno-unused-variable -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations
+AxsXiaoyu_CFLAGS = -fno-modules -fobjc-arc -I./Headers -I./Sources -Wno-arc-performSelector-leaks -Wno-unused-variable -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations
 AxsXiaoyu_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore CoreGraphics
 # Logos internal generator：%hook 走 method_setImplementation 纯 runtime 替换，不生成 MSHookMessageEx。
 AxsXiaoyu_LOGOS_DEFAULT_GENERATOR = internal

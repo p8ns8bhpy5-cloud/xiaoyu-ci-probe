@@ -9,6 +9,8 @@
 #import "AxsXiaoyuContentView.h"
 #import "AxsXiaoyuMediaModule.h"
 #import "AxsXiaoyuSystemModule.h"
+#import "AxsXiaoyuLiveActivityModule.h"
+#import <objc/message.h>
 #import <objc/runtime.h>
 #import <AVFoundation/AVFoundation.h>
 
@@ -37,7 +39,7 @@
 @property (nonatomic, strong) NSTimer *collapseTimer;
 @property (nonatomic, strong) NSTimer *transientTimer;
 @property (nonatomic, strong) NSString *frontmostBundle;
-@property (nonatomic, strong) AxsXiaoyuLayout layout;
+@property (nonatomic, assign) AxsXiaoyuLayout layout;
 @property (nonatomic, strong) UIImpactFeedbackGenerator *hapticGenerator;
 @property (nonatomic, assign) BOOL captureHidden;
 @end
@@ -236,7 +238,6 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         id app = [c performSelector:NSSelectorFromString(@"frontMostApplication")];
         bundle = [app performSelector:NSSelectorFromString(@"bundleIdentifier")];
     } @catch (NSException *e) {}
-    if (bundle == nil) bundle = [UIApplication sharedApplication].keyWindow.rootViewController == nil ? @"com.apple.springboard" : @"com.apple.springboard";
     self.frontmostBundle = bundle ?: @"com.apple.springboard";
 }
 
@@ -308,7 +309,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
             return [a.identifier isEqualToString:activity.identifier];
         }];
         if (existing == NSNotFound) [self.mutableActivities addObject:activity];
-        else [self.mutableActivities[existing] replace:activity];
+        else [self.mutableActivities setObject:activity atIndexedSubscript:existing];
         [self.mutableActivities sortUsingComparator:^NSComparisonResult(AxsXiaoyuActivity *a, AxsXiaoyuActivity *b) {
             if (a.priority != b.priority) return a.priority > b.priority ? NSOrderedAscending : NSOrderedDescending;
             return NSOrderedSame;
@@ -613,7 +614,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 - (void)userDidInteract {
     self.userInteracting = YES;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(endInteraction) object:nil];
-    [self performSelector:@selector(endInteraction) afterDelay:1.5];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self endInteraction]; });
 }
 
 - (void)endInteraction {
@@ -640,8 +641,14 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (void)updateStatusBarFade:(BOOL)fade {
     CGFloat alpha = fade ? 0.0 : 1.0;
-    for (UIWindow *w in [UIApplication sharedApplication].windows) {
-        if ([NSStringFromClass(w.class) containsString:@"StatusBar"] || [w.windowLevel > 10000000.0 - 1 && w != self.window]) {
+    // 样本 fadeStatusBar：展开时淡出状态栏（遍历各 scene 的窗口，仅作用于状态栏类窗口）。
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        for (UIWindow *w in [(UIWindowScene *)scene windows]) {
+            if (w == self.window) continue;
+            NSString *cls = NSStringFromClass(w.class);
+            BOOL isStatusBar = [cls containsString:@"StatusBar"] || [cls containsString:@"_UIStatusBar"];
+            if (!isStatusBar) continue;
             [UIView animateWithDuration:0.25 animations:^{ w.alpha = alpha; }];
         }
     }
@@ -706,7 +713,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (void)notifyExtras:(NSString *)what {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        (__bridge CFStringRef)[NSString stringWithFormat:@"com.axs.xiaoyu.hold.%@", what], NULL, NULL);
+                                        (__bridge CFStringRef)[NSString stringWithFormat:@"com.axs.xiaoyu.hold.%@", what], NULL, NULL, YES);
 }
 
 - (void)flashFlashlight {

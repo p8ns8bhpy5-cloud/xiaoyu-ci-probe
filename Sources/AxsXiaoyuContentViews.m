@@ -8,6 +8,9 @@
 // 展开 = 大封面 + 标题 / 艺人 + 进度 + 上一首 / 播放 / 下一首 + 音量条。
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuMediaContentView : AxsXiaoyuContentView
+- (void)addControl:(NSString *)symbol action:(void (^)(void))action big:(BOOL)big;
+- (NSTimeInterval)linkTime:(NSUInteger)i;
+- (void)controlTapped:(UIButton *)sender;
 @end
 
 @implementation AxsXiaoyuMediaContentView {
@@ -91,15 +94,12 @@
     _artist.text = a.subtitle.length > 0 ? a.subtitle : @"";
     _progress.progress = (a.mediaDuration > 0) ? MIN(1.0, a.mediaElapsed / a.mediaDuration) : 0.0;
     for (UIView *v in _controls.arrangedSubviews) [v removeFromSuperview];
-    [self addControl:@"backward.fill" action:^{
-        if (a.previousAction) a.previousAction();
-    }];
-    [self addControl:(a.playing ? @"pause.fill" : @"play.fill") action:^{
-        if (a.primaryAction) a.primaryAction();
-    } big:YES];
-    [self addControl:@"forward.fill" action:^{
-        if (a.nextAction) a.nextAction();
-    }];
+    void (^prev)(void) = ^{ if (a.previousAction) a.previousAction(); };
+    void (^play)(void) = ^{ if (a.primaryAction) a.primaryAction(); };
+    void (^next)(void) = ^{ if (a.nextAction) a.nextAction(); };
+    [self addControl:@"backward.fill" action:prev big:NO];
+    [self addControl:(a.playing ? @"pause.fill" : @"play.fill") action:play big:YES];
+    [self addControl:@"forward.fill" action:next big:NO];
 }
 
 - (void)buildExpandedMedia {
@@ -186,7 +186,7 @@
     CGFloat maxH = _waveView.bounds.size.height - 10.0;
     for (NSUInteger i = 0; i < levels.count && x < _waveView.bounds.size.width; i++) {
         CGFloat v = MIN(1.0, MAX(0.08, levels[i].floatValue));
-        if (self.activity.playing) v = MIN(1.0, v + 0.08 * sin(linkTime(i)));
+        if (self.activity.playing) v = MIN(1.0, v + 0.08 * sin([self linkTime:i]));
         CGFloat hh = MAX(3.0, v * maxH);
         UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(x, (maxH - hh) * 0.5 + 5.0, barW, hh)];
         bar.backgroundColor = self.activity.barColors.count > i ? self.activity.barColors[i % self.activity.barColors.count] : [UIColor whiteColor];
@@ -210,6 +210,8 @@
 // 通话（对应样本 DSCallContentView）
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuCallContentView : AxsXiaoyuContentView
+- (void)tick;
+- (NSString *)elapsedText;
 @end
 
 @implementation AxsXiaoyuCallContentView {
@@ -263,6 +265,8 @@
 // 手电筒（对应样本 DSFlashlightContentView）：紧凑 = 光束字形；展开 = 亮度分级 + 光模式
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuFlashlightContentView : AxsXiaoyuContentView
+- (void)levelTapped:(UIButton *)sender;
+- (void)modeTapped;
 @end
 
 @implementation AxsXiaoyuFlashlightContentView {
@@ -319,6 +323,9 @@
 // 生物识别（对应样本 DSBiometricContentView）：识别中 / 成功 / 失败 三态
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuBiometricContentView : AxsXiaoyuContentView
+- (CALayer *)iconLayer;
+- (void)startPulse;
+- (void)bounce;
 @end
 
 @implementation AxsXiaoyuBiometricContentView
@@ -364,6 +371,7 @@
 // 弹窗（对应样本 DSAlertContentView）：标题 + 按钮
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuAlertContentView : AxsXiaoyuContentView
+- (void)choiceTapped:(UIButton *)sender;
 @end
 
 @implementation AxsXiaoyuAlertContentView {

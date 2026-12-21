@@ -36,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) CGFloat bounciness;
 @property (nonatomic, assign) CGFloat animationSpeed;
 
-- (void)setBodySize:(CGSize)size radius:(CGFloat)radius animated:(BOOL)completion:(nullable void (^)(BOOL))completion;
+- (void)setBodySize:(CGSize)size radius:(CGFloat)radius animated:(BOOL)animated completion:(nullable void (^)(BOOL))completion;
 - (void)setBodyVisible:(BOOL)visible;
 - (void)setBodyAlpha:(CGFloat)alpha;
 - (void)setContentTopInset:(CGFloat)inset;

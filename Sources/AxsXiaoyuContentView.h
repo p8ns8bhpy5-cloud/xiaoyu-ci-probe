@@ -23,6 +23,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// 点击命中：紧凑态点击默认 = 展开。
 - (void)handleTapAtPoint:(CGPoint)point;
 
+/// 展开态重绘（子类可覆写后再调 super）。
+- (void)renderExpanded;
+- (void)marqueeIfNeeded:(CGSize)textSize text:(NSString *)text;
+
 /// 字体（面板 fontStyle / shrinkText）。
 + (UIFont *)xy_fontWithSize:(CGFloat)size weight:(UIFontWeight)weight;
 + (BOOL)xy_shrinkText;

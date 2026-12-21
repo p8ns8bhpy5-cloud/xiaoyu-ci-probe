@@ -75,7 +75,7 @@
     _expSubtitle.font = [AxsXiaoyuContentView xy_fontWithSize:13.0 weight:UIFontWeightRegular];
     _expSubtitle.textAlignment = NSTextAlignmentCenter;
 
-    _expProgress = [[UIProgressView alloc] init initWithProgressViewStyle:UIProgressViewStyleDefault];
+    _expProgress = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
     _expProgress.progressTintColor = [UIColor whiteColor];
     _expProgress.trackTintColor = [UIColor colorWithWhite:1.0 alpha:0.2];
     _expProgress.translatesAutoresizingMaskIntoConstraints = NO;
@@ -125,7 +125,7 @@
 - (void)setExpanded:(BOOL)expanded {
     _expanded = expanded;
     _expandedStack.hidden = !expanded;
-    for (UIView *v in @[self->iconView, self->textLabel, self->leadingLabel, self->levelFill, self->artworkView]) {
+    for (UIView *v in @[self.iconView, self.textLabel, self.leadingLabel, self.levelFill, self.artworkView]) {
         v.hidden = expanded;
     }
     if (expanded) {
@@ -149,7 +149,7 @@
         [b setImage:[UIImage systemImageNamed:symbol ?: @"circle" withConfiguration:cfg] forState:UIControlStateNormal];
         [b setTintColor:[UIColor whiteColor]];
         [b addTarget:self action:@selector(buttonTapped:) forControlEvents:UIControlEventTouchUpInside];
-        b.tag = (NSInteger)[_buttonRow.arrangedSubviews count];
+        b.tag = (NSInteger)self.buttonRow.arrangedSubviews.count;
         [b.widthAnchor constraintEqualToConstant:44.0].active = YES;
         [b.heightAnchor constraintEqualToConstant:44.0].active = YES;
         [_buttonRow addArrangedSubview:b];
@@ -213,7 +213,7 @@
     }
     _textLabel.text = text;
     _textLabel.frame = CGRectMake(x, (h - textSize.height) * 0.5, MIN(textSize.width + 1.0, maxTextWidth), textSize.height + 1.0);
-    [self startMarqueeIfNeeded:textSize:text];
+    [self marqueeIfNeeded:textSize:text];
     if (x <= pad) { // 仅文本
         _textLabel.frame = CGRectMake((bounds.size.width - textSize.width) * 0.5, (h - textSize.height) * 0.5, MIN(textSize.width + 1.0, maxTextWidth), textSize.height + 1.0);
     }
@@ -233,7 +233,7 @@
 }
 
 /// 超长文本且不允许缩放时走马灯（样本 DSMarqueeLabel）。
-- (void)startMarqueeIfNeeded:(CGSize)textSize text:(NSString *)text {
+- (void)marqueeIfNeeded:(CGSize)textSize text:(NSString *)text {
     if (textSize.width <= CGRectGetWidth(self.bounds) - 28.0 || [AxsXiaoyuContentView xy_shrinkText]) {
         self.marqueeNeeded = NO;
         _textLabel.transform = CGAffineTransformIdentity;
