@@ -5,7 +5,7 @@
 #import <Preferences/PSSpecifier.h>
 
 @interface PSListController (AxsXiaoyuPrivate)
-- (PSSpecifier *)specifierForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (PSSpecifier *)specifierAtIndexPath:(NSIndexPath *)indexPath;
 - (void)setPreferenceValue:(id)value forSpecifier:(PSSpecifier *)specifier;
 - (id)readPreferenceValue:(PSSpecifier *)specifier;
 - (void)showValue:(id)sender;

@@ -5,40 +5,40 @@
 	<key>items</key>
 	<array>
 		<dict>
-			<key>id</key>
-			<string>mainGroup</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>id</key>
+			<string>mainGroup</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Enabled</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>enabled</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>Enabled</string>
 		</dict>
 		<dict>
-			<key>label</key>
-			<string>Customize</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Customize</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Appearance</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#9F5BFF</string>
+			<key>dsPlist</key>
+			<string>Appearance</string>
 			<key>dsSymbol</key>
 			<string>paintbrush.fill</string>
 			<key>label</key>
@@ -47,12 +47,12 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Motion</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#FF4F8B</string>
+			<key>dsPlist</key>
+			<string>Motion</string>
 			<key>dsSymbol</key>
 			<string>wand.and.stars</string>
 			<key>label</key>
@@ -61,32 +61,32 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Gestures</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#FF9F0A</string>
+			<key>dsPlist</key>
+			<string>Gestures</string>
 			<key>dsSymbol</key>
 			<string>hand.tap.fill</string>
 			<key>label</key>
 			<string>Gestures &amp; shortcuts</string>
 		</dict>
 		<dict>
-			<key>label</key>
-			<string>Your notch</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Your notch</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Activities</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#0A84FF</string>
+			<key>dsPlist</key>
+			<string>Activities</string>
 			<key>dsSymbol</key>
 			<string>square.stack.fill</string>
 			<key>label</key>
@@ -95,12 +95,12 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Notices</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#FF453A</string>
+			<key>dsPlist</key>
+			<string>Notices</string>
 			<key>dsSymbol</key>
 			<string>bell.badge.fill</string>
 			<key>label</key>
@@ -109,12 +109,12 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Notch</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsColor</key>
 			<string>#8E8E93</string>
+			<key>dsPlist</key>
+			<string>Notch</string>
 			<key>dsSymbol</key>
 			<string>iphone</string>
 			<key>label</key>
@@ -123,10 +123,10 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsPlist</key>
-			<string>Experimental</string>
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
+			<key>dsPlist</key>
+			<string>Experimental</string>
 			<key>id</key>
 			<string>experimental</string>
 			<key>label</key>
@@ -134,6 +134,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>DynamicSeth</string>
+	<string>小雨</string>
 </dict>
 </plist>

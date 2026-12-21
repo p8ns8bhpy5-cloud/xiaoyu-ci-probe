@@ -53,10 +53,10 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
         for (NSDictionary *app in apps) {
             PSSpecifier *spec = [PSSpecifier preferenceSpecifierNamed:app[@"name"] target:self
                                                                  set:nil get:nil detail:nil cell:PSListItemCell edit:nil];
-            [spec setProperty:app[@"bundle"] forKey:@"xyBundle"];
+            [spec setProperty:app[@"bundle"] forKey:@"dsBundle"];
             [spec setProperty:app[@"bundle"] forKey:@"key"];
             [spec setProperty:kAxsXiaoyuDomain forKey:@"defaults"];
-            [spec setProperty:app[@"name"] forKey:@"xyChosen"];
+            [spec setProperty:app[@"name"] forKey:@"dsChosen"];
             [spec setProperty:@([app[@"bundle"] isEqualToString:chosen]) forKey:@"default"];
             [spec setProperty:[self axs_iconForBundle:app[@"bundle"]] forKey:@"iconImage"];
             [items addObject:spec];
@@ -83,8 +83,8 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    PSSpecifier *spec = [self specifierForRowAtIndexPath:indexPath];
-    NSString *bundle = [spec propertyForKey:@"xyBundle"];
+    PSSpecifier *spec = [self specifierAtIndexPath:indexPath];
+    NSString *bundle = [spec propertyForKey:@"dsBundle"];
     if (bundle != nil) {
         CFPreferencesSetAppValue(CFSTR("holdApp"), (__bridge CFStringRef)bundle, (__bridge CFStringRef)kAxsXiaoyuDomain);
         CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuDomain);

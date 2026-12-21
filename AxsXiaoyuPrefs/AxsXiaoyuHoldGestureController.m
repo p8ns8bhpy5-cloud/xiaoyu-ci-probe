@@ -90,7 +90,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
     [spec setProperty:key forKey:@"key"];
     [spec setProperty:kAxsXiaoyuDomain forKey:@"defaults"];
     [spec setProperty:@([action isEqualToString:current]) forKey:@"default"];
-    [spec setProperty:action forKey:@"xyAction"];
+    [spec setProperty:action forKey:@"dsAction"];
     [spec setProperty:[AxsXiaoyuPageController axs_iconWithSymbol:symbol colorHex:color] forKey:@"iconImage"];
     _optionSpecs[action] = spec;
     return spec;
@@ -127,7 +127,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 /// 开关写入：保证单选；关闭当前动作则回到 Nothing。
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     NSString *key = [specifier propertyForKey:@"key"];
-    NSString *action = [specifier propertyForKey:@"xyAction"];
+    NSString *action = [specifier propertyForKey:@"dsAction"];
     if ([key hasPrefix:@"hold."] && action != nil) {
         BOOL on = [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;
         NSString *target = on ? action : @"off";
