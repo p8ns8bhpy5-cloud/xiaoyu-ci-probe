@@ -18,7 +18,7 @@ typedef NS_ENUM(NSInteger, AxsXiaoyuActivityKind) {
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// 统一活动卡片数据模型（对应样本 DSActivity）。模块只构造并上交控制器，不直接碰 UI 层级。
+// 统一活动卡片数据模型（对应样本 DSActivity）。模块只构造并上交控制器，不直接碰 UI 层级。
 @interface AxsXiaoyuActivity : NSObject
 
 // 标识与归属

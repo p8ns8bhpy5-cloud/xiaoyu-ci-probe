@@ -1,6 +1,8 @@
 #import "AxsXiaoyuAppPickerController.h"
 #import <Preferences/PSSpecifier.h>
 #import <UIKit/UIKit.h>
+#import <CoreFoundation/CoreFoundation.h>
+#import "AxsXiaoyuPrefsPrivate.h"
 
 // LSApplicationWorkspace 的最小私有接口声明（运行时按类名取，不存在时不崩溃）。
 @interface NSObject (AxsXiaoyuLSApplicationWorkspace)
@@ -76,7 +78,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 }
 
 - (NSString *)axs_readString:(NSString *)key {
-    id v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kAxsXiaoyuDomain);
+    id v = (__bridge id)CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kAxsXiaoyuDomain);
     return [v isKindOfClass:[NSString class]] ? v : @"";
 }
 
@@ -87,7 +89,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
         CFPreferencesSetAppValue(CFSTR("holdApp"), (__bridge CFStringRef)bundle, (__bridge CFStringRef)kAxsXiaoyuDomain);
         CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuDomain);
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                            (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                            (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
     }
     [super tableView:tableView didSelectRowAtIndexPath:indexPath];
 }

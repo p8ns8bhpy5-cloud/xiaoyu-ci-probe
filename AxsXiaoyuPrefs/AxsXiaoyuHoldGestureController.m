@@ -1,4 +1,6 @@
 #import "AxsXiaoyuHoldGestureController.h"
+#import "AxsXiaoyuPrefsPrivate.h"
+#import "AxsXiaoyuAppPickerController.h"
 #import <Preferences/PSSpecifier.h>
 #import <Preferences/PSListController.h>
 #import <UIKit/UIKit.h>
@@ -77,7 +79,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 }
 
 - (NSString *)axs_currentAction {
-    id v = CFPreferencesCopyAppValue(CFSTR("holdAction"), (__bridge CFStringRef)kAxsXiaoyuDomain);
+    id v = (__bridge id)CFPreferencesCopyAppValue(CFSTR("holdAction"), (__bridge CFStringRef)kAxsXiaoyuDomain);
     return [v isKindOfClass:[NSString class]] ? v : @"off";
 }
 
@@ -132,11 +134,11 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
         CFPreferencesSetAppValue(CFSTR("holdAction"), (__bridge CFStringRef)target, (__bridge CFStringRef)kAxsXiaoyuDomain);
         for (NSString *a in _optionSpecs) {
             NSString *k = [_optionSpecs[a] propertyForKey:@"key"];
-            CFPreferencesSetAppValue((__bridge CFStringRef)k, @([a isEqualToString:target]), (__bridge CFStringRef)kAxsXiaoyuDomain);
+            CFPreferencesSetAppValue((__bridge CFStringRef)k, (__bridge CFPropertyListRef)@([a isEqualToString:target]), (__bridge CFStringRef)kAxsXiaoyuDomain);
         }
         CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuDomain);
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                            (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                            (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
         [self reloadSpecifiers];
         return;
     }
@@ -146,7 +148,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
 }
 
 @end

@@ -36,9 +36,9 @@ if [ -n "$JBROOT" ]; then
     fi
 fi
 
-INSTALL_LOG="/var/mobile/Library/HairIsland.install.log"
+INSTALL_LOG="/var/mobile/Library/Xiaoyu.install.log"
 {
-    echo "===== HairIsland postinst $(date) ====="
+    echo "===== Xiaoyu postinst $(date) ====="
     echo "JBROOT=[$JBROOT]"
     echo "DL=$JBROOT/Library/MobileSubstrate/DynamicLibraries"
     echo "TI=$JBROOT/usr/lib/TweakInject"

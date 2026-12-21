@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class AxsXiaoyuIslandView;
 
-/// 透明穿透浮层窗（对应样本 DSIslandWindow）：不抢键盘焦点，命中交由岛视图判定，其余穿透。
+// 透明穿透浮层窗（对应样本 DSIslandWindow）：不抢键盘焦点，命中交由岛视图判定，其余穿透。
 @interface AxsXiaoyuWindow : UIWindow
 
 + (nullable UIWindowScene *)axs_xiaoyu_pickScene;

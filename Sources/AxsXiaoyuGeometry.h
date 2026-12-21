@@ -27,29 +27,29 @@ typedef struct {
 extern "C" {
 #endif
 
-/// 按偏好与屏幕构造布局（样本 layoutWithWidthOffset:heightOffset:compactStyle:sideWidthBussin:）。
+// 按偏好与屏幕构造布局（样本 layoutWithWidthOffset:heightOffset:compactStyle:sideWidthBussin:）。
 AxsXiaoyuLayout AxsXiaoyuLayoutMake(CGFloat widthOffset, CGFloat heightOffset, NSInteger compactStyle, CGFloat sideWidth);
 
-/// 紧凑体尺寸：Drop Down = 刘海宽 × (刘海高 + 下巴高)；Sides = (刘海宽 + 2×侧宽) × 刘海高。
+// 紧凑体尺寸：Drop Down = 刘海宽 × (刘海高 + 下巴高)；Sides = (刘海宽 + 2×侧宽) × 刘海高。
 AxsXiaoyuSize AxsXiaoyuCompactBodySize(AxsXiaoyuLayout layout);
 
-/// Sides 样式单侧宽度（虚拟刘海下限制不越过屏幕）。
+// Sides 样式单侧宽度（虚拟刘海下限制不越过屏幕）。
 CGFloat AxsXiaoyuCompactSideWidth(AxsXiaoyuLayout layout);
 
-/// 紧凑体圆角：Drop Down = max(半高, 20)；Sides = min(半高, 刘海圆角 + 侧宽)。
+// 紧凑体圆角：Drop Down = max(半高, 20)；Sides = min(半高, 刘海圆角 + 侧宽)。
 CGFloat AxsXiaoyuCompactCornerRadius(AxsXiaoyuLayout layout);
 
-/// 展开卡宽度 = 屏宽 - 2 × expandedMargin（最小 20；iPad 上限 420）。
+// 展开卡宽度 = 屏宽 - 2 × expandedMargin（最小 20；iPad 上限 420）。
 CGFloat AxsXiaoyuExpandedWidth(AxsXiaoyuLayout layout);
 CGFloat AxsXiaoyuExpandedMinX(AxsXiaoyuLayout layout);
 
-/// 刘海矩形（竖屏坐标系，以屏幕左上为原点）。
+// 刘海矩形（竖屏坐标系，以屏幕左上为原点）。
 CGRect AxsXiaoyuNotchRect(AxsXiaoyuLayout layout);
 
-/// 设备是否为 iPad 型号。
+// 设备是否为 iPad 型号。
 BOOL AxsXiaoyuIsPad(void);
 
-/// 紧凑体在屏幕中的位置（竖屏）。
+// 紧凑体在屏幕中的位置（竖屏）。
 CGRect AxsXiaoyuCompactBodyRect(AxsXiaoyuLayout layout, BOOL trailing);
 
 #ifdef __cplusplus

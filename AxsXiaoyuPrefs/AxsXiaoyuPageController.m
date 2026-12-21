@@ -1,4 +1,5 @@
 #import "AxsXiaoyuPageController.h"
+#import "AxsXiaoyuPrefsPrivate.h"
 #import "AxsXiaoyuRootListController.h"
 #import "AxsXiaoyuPreferences.h"
 #import <Preferences/PSSpecifier.h>
@@ -96,23 +97,23 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 - (void)setEdgeBit:(PSSpecifier *)specifier {
     NSInteger bit = [[specifier propertyForKey:@"xyBit"] integerValue];
     // Preferences 的开关单元格在调用 set 后会重新读取 get，这里按当前值取反即可。
-    BOOL on = ![self edgeBit:specifier].boolValue;
+    BOOL on = ![[self edgeBit:specifier] boolValue];
     NSInteger value = [[AxsXiaoyuPageController axs_readInt:@"edgeStyle" defaultValue:0] integerValue];
     if (on) value |= (1 << bit); else value &= ~(1 << bit);
     [AxsXiaoyuPageController axs_writeInt:@"edgeStyle" value:value];
 }
 
 + (id)axs_readInt:(NSString *)key defaultValue:(NSInteger)def {
-    id v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
+    id v = (__bridge id)CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
     if ([v isKindOfClass:[NSNumber class]]) return v;
     return @(def);
 }
 
 + (void)axs_writeInt:(NSString *)key value:(NSInteger)value {
-    CFPreferencesSetAppValue((__bridge CFStringRef)key, @(value), (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
+    CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)@(value), (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
     CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
 }
 
 #pragma mark - 按钮动作（action 键）
@@ -133,7 +134,7 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 
 - (void)calibrate {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/calibrate"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/calibrate"), NULL, NULL, YES);
 }
 
 - (void)resetCalibration {
@@ -148,12 +149,12 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
-        CFArrayRef keys = CFPreferencesCopyKeyList((__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
+        CFArrayRef keys = CFPreferencesCopyKeyList((__bridge CFStringRef)kAxsXiaoyuPrefsDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
         if (keys != NULL) {
             CFPreferencesSetMultiple(NULL, keys, (__bridge CFStringRef)kAxsXiaoyuPrefsDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
             CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                                (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                                (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
         }
     }]];
     [self presentViewController:alert animated:YES completion:nil];
@@ -161,34 +162,34 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
 
 - (void)showWhatsNewPopup {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/popup.whatsnew"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/popup.whatsnew"), NULL, NULL, YES);
 }
 
 - (void)checkForUpdatesNow {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/updatecheck"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/updatecheck"), NULL, NULL, YES);
 }
 
 - (void)previewUpdateAlert {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/updatepreview"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/updatepreview"), NULL, NULL, YES);
 }
 
 - (void)copyDiagnostics {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/diagnose"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/diagnose"), NULL, NULL, YES);
 }
 
 - (void)showTestPopup {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.axs.xiaoyu/testpopup"), NULL, NULL);
+                                        CFSTR("com.axs.xiaoyu/testpopup"), NULL, NULL, YES);
 }
 
 + (void)axs_writeDouble:(NSString *)key value:(double)value {
-    CFPreferencesSetAppValue((__bridge CFStringRef)key, @(value), (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
+    CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)@(value), (__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
     CFPreferencesAppSynchronize((__bridge CFStringRef)kAxsXiaoyuPrefsDomain);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL);
+                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, YES);
 }
 
 @end

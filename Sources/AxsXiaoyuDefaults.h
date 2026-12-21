@@ -1,6 +1,6 @@
 #pragma once
 
-/// 全部面板键的样本默认值（由 scripts/gen_panels.py 同源的 prefs_full.json 生成）。
+// 全部面板键的样本默认值（由 scripts/gen_panels.py 同源的 prefs_full.json 生成）。
 #define AXS_XIAOYU_DEFAULTS @{ \
     @"airplane": @YES, \
     @"animationSpeed": @1.0, \

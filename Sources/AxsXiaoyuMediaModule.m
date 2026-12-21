@@ -15,7 +15,7 @@ typedef void (*MRGetPlayingFn)(dispatch_queue_t queue, void (^handler)(BOOL play
 typedef void (*MRGetPIDFn)(dispatch_queue_t queue, void (^handler)(int pid, NSError * _Nullable error));
 typedef int (*MRSendCommandFn)(int command, NSDictionary * _Nullable options);
 
-/// 从二进制（protobuf/封装 data）中抽取可读 UTF-8 片段，标定歌名/歌词是否藏在 data 内。
+// 从二进制（protobuf/封装 data）中抽取可读 UTF-8 片段，标定歌名/歌词是否藏在 data 内。
 static NSString *axs_strings_from_data(NSData *data) {
     if (data == nil || data.length == 0) return nil;
     const unsigned char *bytes = data.bytes;
@@ -163,7 +163,7 @@ static NSString *axs_mr_const(void *handle, const char *name) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-/// 只读探针：探测波形采集相关私有类/selector 在 SB 进程是否可用，供标定音频频谱数据源。
+// 只读探针：探测波形采集相关私有类/selector 在 SB 进程是否可用，供标定音频频谱数据源。
 - (void)probeAudioSourceClasses {
     @try {
         NSArray *classes = @[@"MRUAudioAnalyzer", @"MPCProcessAudioTap", @"MRUAudioAnalyzerObserver", @"MPCProcessAudioTapDelegate"];
@@ -245,7 +245,7 @@ static NSString *axs_mr_const(void *handle, const char *name) {
     }
 }
 
-/// 判断标题是否为词曲署名 / 贡献者行（作词/作曲/编曲/演唱等），这类不作为歌词显示。
+// 判断标题是否为词曲署名 / 贡献者行（作词/作曲/编曲/演唱等），这类不作为歌词显示。
 static BOOL axs_isLyricCredit(NSString *text) {
     if (text.length == 0) return NO;
     NSArray *prefixes = @[@"作词：", @"作曲：", @"编曲：", @"演唱：", @"制作人：", @"监制：",
@@ -258,7 +258,7 @@ static BOOL axs_isLyricCredit(NSString *text) {
     return NO;
 }
 
-/// Artist 常为“歌名 · 艺术家”两段且顺序不稳；两段中较长的非署名段即歌名兜底。
+// Artist 常为“歌名 · 艺术家”两段且顺序不稳；两段中较长的非署名段即歌名兜底。
 static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     if (artist.length == 0) return nil;
     NSArray<NSString *> *parts = [artist componentsSeparatedByString:@" · "];
@@ -544,7 +544,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     self.tap = nil;
 }
 
-/// 启动 MPCProcessAudioTap 音频采集（备链路），delegate 回调取时域振幅分桶。
+// 启动 MPCProcessAudioTap 音频采集（备链路），delegate 回调取时域振幅分桶。
 - (void)startTap {
     @try {
         Class tapCls = NSClassFromString(@"MPCProcessAudioTap");
@@ -654,7 +654,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     }
 }
 
-/// 伪造 5 段平滑波动电平：低频正弦起伏叠加小幅抖动，夹在 0.15~1.0。
+// 伪造 5 段平滑波动电平：低频正弦起伏叠加小幅抖动，夹在 0.15~1.0。
 - (NSArray<NSNumber *> *)axs_fakeLevels {
     const NSUInteger bands = 5;
     NSMutableArray<NSNumber *> *out = [NSMutableArray arrayWithCapacity:bands];
@@ -686,7 +686,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
 
 #pragma mark - 播放控制
 
-/// 经 MRMediaRemoteSendCommand 下发命令（AMS 映射：2=播放/暂停, 3=下一首, 4=上一首）。
+// 经 MRMediaRemoteSendCommand 下发命令（AMS 映射：2=播放/暂停, 3=下一首, 4=上一首）。
 - (void)axs_sendMRCommand:(int)command {
     if (self.sendCmdFn == NULL) {
         axs_xiaoyu_log(@"sendCommand unavailable");
@@ -707,8 +707,8 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
 - (void)axs_nextTrack { [self axs_sendMRCommand:4]; }
 - (void)axs_previousTrack { [self axs_sendMRCommand:5]; }
 
-/// 经 SBMediaController 取当前播放 App 的 bundleID（样本 fallbackBundleIdentifierRizz 实证链路），
-/// 供长按拉起音乐 App 用。
+// 经 SBMediaController 取当前播放 App 的 bundleID（样本 fallbackBundleIdentifierRizz 实证链路），
+// 供长按拉起音乐 App 用。
 - (NSString *)axs_currentMediaBundleID {
     @try {
         Class mc = NSClassFromString(@"SBMediaController");
@@ -734,7 +734,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
 
 #pragma mark - 样本对齐辅助
 
-/// 拖动进度：通过 MediaRemote 设置播放位置（样本 seekToElapsed）。
+// 拖动进度：通过 MediaRemote 设置播放位置（样本 seekToElapsed）。
 - (void)axs_seekToElapsed:(NSTimeInterval)elapsed {
     @try {
         Class cls = NSClassFromString(@"MRMediaRemoteAdapter");
@@ -756,7 +756,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     }
 }
 
-/// 封面主色（缩小到 4x4 后取饱和度最高像素，样本主色提取）。
+// 封面主色（缩小到 4x4 后取饱和度最高像素，样本主色提取）。
 - (UIColor *)axs_dominantColorFromImage:(UIImage *)image {
     if (image == nil) return nil;
     @try {

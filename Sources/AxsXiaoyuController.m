@@ -345,7 +345,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     [self.currentContentView setNeedsLayout];
 }
 
-/// 可见活动：按 hideWhenAppActive 过滤所属 App 在前台的活动；锁屏下按样本全部可见（锁屏由窗口显隐控制）。
+// 可见活动：按 hideWhenAppActive 过滤所属 App 在前台的活动；锁屏下按样本全部可见（锁屏由窗口显隐控制）。
 - (NSArray<AxsXiaoyuActivity *> *)visibleActivities {
     BOOL hideWhenActive = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"hideWhenAppActive" defaultValue:YES];
     NSMutableArray *visible = [NSMutableArray array];

@@ -2,23 +2,23 @@
 #import "AxsXiaoyuConfig.h"
 #import "AxsXiaoyuIslandView.h"
 
-@interface AxsXiaoyuContentView ()
-@property (nonatomic, strong) UIImageView *iconView;
-@property (nonatomic, strong) UILabel *textLabel;
-@property (nonatomic, strong) UILabel *leadingLabel;
-@property (nonatomic, strong) UIImageView *artworkView;
-@property (nonatomic, strong) UIView *levelFill;
-@property (nonatomic, strong) UIStackView *expandedStack;
-@property (nonatomic, strong) UILabel *expTitle;
-@property (nonatomic, strong) UILabel *expSubtitle;
-@property (nonatomic, strong) UIProgressView *expProgress;
-@property (nonatomic, strong) UIStackView *buttonRow;
-@property (nonatomic, strong) CADisplayLink *marqueeLink;
-@property (nonatomic, assign) CGFloat marqueeOffset;
-@property (nonatomic, assign) BOOL marqueeNeeded;
-@end
 
-@implementation AxsXiaoyuContentView
+
+@implementation AxsXiaoyuContentView {
+    UIImageView *_iconView;
+    UILabel *_textLabel;
+    UILabel *_leadingLabel;
+    UIImageView *_artworkView;
+    UIView *_levelFill;
+    UIStackView *_expandedStack;
+    UILabel *_expTitle;
+    UILabel *_expSubtitle;
+    UIProgressView *_expProgress;
+    UIStackView *_buttonRow;
+    CADisplayLink *_marqueeLink;
+    CGFloat _marqueeOffset;
+    BOOL _marqueeNeeded;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
@@ -125,7 +125,7 @@
 - (void)setExpanded:(BOOL)expanded {
     _expanded = expanded;
     _expandedStack.hidden = !expanded;
-    for (UIView *v in @[self.iconView, self.textLabel, self.leadingLabel, self.levelFill, self.artworkView]) {
+    for (UIView *v in @[_iconView, _textLabel, _leadingLabel, _levelFill, _artworkView]) {
         v.hidden = expanded;
     }
     if (expanded) {
@@ -149,7 +149,7 @@
         [b setImage:[UIImage systemImageNamed:symbol ?: @"circle" withConfiguration:cfg] forState:UIControlStateNormal];
         [b setTintColor:[UIColor whiteColor]];
         [b addTarget:self action:@selector(buttonTapped:) forControlEvents:UIControlEventTouchUpInside];
-        b.tag = (NSInteger)self.buttonRow.arrangedSubviews.count;
+        b.tag = (NSInteger)_buttonRow.arrangedSubviews.count;
         [b.widthAnchor constraintEqualToConstant:44.0].active = YES;
         [b.heightAnchor constraintEqualToConstant:44.0].active = YES;
         [_buttonRow addArrangedSubview:b];
@@ -173,6 +173,16 @@
 }
 
 #pragma mark - 紧凑态布局
+
+#pragma mark - 走马灯
+// 超长文本且不允许缩放时走马灯（样本 DSMarqueeLabel）。
+- (void)marqueeTick:(CADisplayLink *)link {
+    if (!_marqueeNeeded) return;
+    _marqueeOffset += 0.4;
+    CGFloat width = _textLabel.bounds.size.width;
+    if (_marqueeOffset > width + 20.0) _marqueeOffset = -CGRectGetWidth(self.bounds);
+    _textLabel.transform = CGAffineTransformMakeTranslation(-_marqueeOffset, 0);
+}
 
 - (void)layoutSubviews {
     [super layoutSubviews];
@@ -213,7 +223,17 @@
     }
     _textLabel.text = text;
     _textLabel.frame = CGRectMake(x, (h - textSize.height) * 0.5, MIN(textSize.width + 1.0, maxTextWidth), textSize.height + 1.0);
-    [self marqueeIfNeeded:textSize:text];
+    // 超长文本且不允许缩放时走马灯（样本 DSMarqueeLabel）。
+    if (textSize.width <= CGRectGetWidth(self.bounds) - 28.0 || [AxsXiaoyuContentView xy_shrinkText]) {
+        _marqueeNeeded = NO;
+        _textLabel.transform = CGAffineTransformIdentity;
+    } else {
+        _marqueeNeeded = YES;
+        if (_marqueeLink == nil) {
+            _marqueeLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(marqueeTick:)];
+            [_marqueeLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+        }
+    }
     if (x <= pad) { // 仅文本
         _textLabel.frame = CGRectMake((bounds.size.width - textSize.width) * 0.5, (h - textSize.height) * 0.5, MIN(textSize.width + 1.0, maxTextWidth), textSize.height + 1.0);
     }
@@ -232,27 +252,7 @@
     }
 }
 
-/// 超长文本且不允许缩放时走马灯（样本 DSMarqueeLabel）。
-- (void)marqueeIfNeeded:(CGSize)textSize text:(NSString *)text {
-    if (textSize.width <= CGRectGetWidth(self.bounds) - 28.0 || [AxsXiaoyuContentView xy_shrinkText]) {
-        self.marqueeNeeded = NO;
-        _textLabel.transform = CGAffineTransformIdentity;
-        return;
-    }
-    self.marqueeNeeded = YES;
-    if (_marqueeLink == nil) {
-        _marqueeLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(marqueeTick:)];
-        [_marqueeLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
-    }
-}
 
-- (void)marqueeTick:(CADisplayLink *)link {
-    if (!self.marqueeNeeded) return;
-    _marqueeOffset += 0.4;
-    CGFloat width = _textLabel.bounds.size.width;
-    if (_marqueeOffset > width + 20.0) _marqueeOffset = -CGRectGetWidth(self.bounds);
-    _textLabel.transform = CGAffineTransformMakeTranslation(-_marqueeOffset, 0);
-}
 
 - (void)dealloc {
     [_marqueeLink invalidate];

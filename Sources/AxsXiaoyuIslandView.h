@@ -22,9 +22,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)islandViewDidTapOutside:(AxsXiaoyuIslandView *)view;
 @end
 
-/// 岛本体（对应样本 DSIslandView + DSIslandBody + DSBubbleView + DSEarView）：
-/// 全屏透明承载视图，内部黑色 body 胶囊、内容宿主、边缘高光、翻页气泡与刘海点击/长按区域。
-@interface AxsXiaoyuIslandView : UIView
+// 岛本体（对应样本 DSIslandView + DSIslandBody + DSBubbleView + DSEarView）：
+// 全屏透明承载视图，内部黑色 body 胶囊、内容宿主、边缘高光、翻页气泡与刘海点击/长按区域。
+@interface AxsXiaoyuIslandView : UIView <UIGestureRecognizerDelegate>
 
 @property (nonatomic, weak, nullable) id<AxsXiaoyuIslandViewDelegate> delegate;
 @property (nonatomic, assign) AxsXiaoyuLayout layout;
@@ -32,7 +32,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) UIView *contentHost;
 @property (nonatomic, readonly) CGRect bodyRect;
 
-/// 弹簧参数（面板 bounciness / animationSpeed）。
+// 弹簧参数（面板 bounciness / animationSpeed）。
 @property (nonatomic, assign) CGFloat bounciness;
 @property (nonatomic, assign) CGFloat animationSpeed;
 

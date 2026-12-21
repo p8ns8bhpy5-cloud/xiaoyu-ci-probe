@@ -111,7 +111,7 @@
     return _body.frame;
 }
 
-/// 刘海矩形（竖屏坐标系），body 水平居中贴顶。
+// 刘海矩形（竖屏坐标系），body 水平居中贴顶。
 - (CGRect)notchRect {
     AxsXiaoyuLayout layout = self.layout;
     return CGRectMake((layout.screenWidth - layout.notchWidth) * 0.5, 0.0, layout.notchWidth, layout.notchHeight);
@@ -357,7 +357,7 @@
     }
 }
 
-/// 跟手 Pan：展开态拖动进度条 = 拖动；紧凑态竖直拉伸；快速上滑 = 收起；水平滑动 = 切歌动作。
+// 跟手 Pan：展开态拖动进度条 = 拖动；紧凑态竖直拉伸；快速上滑 = 收起；水平滑动 = 切歌动作。
 - (void)handlePan:(UIPanGestureRecognizer *)g {
     CGPoint p = [g locationInView:self];
     CGPoint v = [g velocityInView:self];

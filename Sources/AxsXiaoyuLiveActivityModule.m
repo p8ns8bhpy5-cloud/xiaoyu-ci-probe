@@ -111,7 +111,7 @@ static NSString *axs_shortDesc(id value) {
     return NSStringFromClass([value class]);
 }
 
-/// 尝试把对象当作 NSData 做 plist / JSON 反序列化。
+// 尝试把对象当作 NSData 做 plist / JSON 反序列化。
 static id axs_try_parse_data(id obj) {
     if (obj == nil) return nil;
     NSData *data = nil;
@@ -130,7 +130,7 @@ static id axs_try_parse_data(id obj) {
     return parsed;
 }
 
-/// 递归遍历容器，把叶子字符串/数字按键路径写入日志，标定活动 payload 字段。
+// 递归遍历容器，把叶子字符串/数字按键路径写入日志，标定活动 payload 字段。
 static void axs_dump_collection(id coll, NSString *path, NSInteger depth) {
     if (depth > 2 || coll == nil) return;
     @try {
@@ -162,8 +162,8 @@ static void axs_dump_collection(id coll, NSString *path, NSInteger depth) {
     }
 }
 
-/// 只读探针：在系统活动对象（item/contentUpdate/content/descriptor）上探测是否已有系统
-/// 格式化好的标题/副标题/图标，命中即打日志，为“直接复用系统渲染内容、免逐 App 解析字段”铺路。
+// 只读探针：在系统活动对象（item/contentUpdate/content/descriptor）上探测是否已有系统
+// 格式化好的标题/副标题/图标，命中即打日志，为“直接复用系统渲染内容、免逐 App 解析字段”铺路。
 static void axs_probeSystemTextIcon(id obj, NSString *tag) {
     if (obj == nil) return;
     NSArray<NSString *> *textSels = @[@"title", @"subtitle", @"text", @"shortText", @"body",
@@ -193,8 +193,8 @@ static void axs_probeSystemTextIcon(id obj, NSString *tag) {
     } @catch (NSException *e) { }
 }
 
-/// 只读探针：枚举对象的属性 / ivar / 字典键，输出到日志供真机标定字段路径。
-/// depth 控制递归层级；仅对象类型且非容器的子属性再下钻一层。
+// 只读探针：枚举对象的属性 / ivar / 字典键，输出到日志供真机标定字段路径。
+// depth 控制递归层级；仅对象类型且非容器的子属性再下钻一层。
 static void axs_dump_object(id obj, NSString *tag, NSInteger depth) {
     if (obj == nil) {
         axs_xiaoyu_log(@"dump[%@]: nil", tag);
@@ -346,7 +346,7 @@ static void axs_dump_object(id obj, NSString *tag, NSInteger depth) {
     }
 }
 
-/// 在解析后的字典/数组里递归收集全部字符串。
+// 在解析后的字典/数组里递归收集全部字符串。
 - (void)axs_collectStrings:(id)coll into:(NSMutableArray<NSString *> *)out depth:(NSInteger)depth {
     if (depth > 4 || coll == nil) return;
     @try {
@@ -365,7 +365,7 @@ static void axs_dump_object(id obj, NSString *tag, NSInteger depth) {
     } @catch (NSException *e) { }
 }
 
-/// 从解析后的字典取字符串：NSString 原样，NSNumber 转字符串，其余返回 nil。
+// 从解析后的字典取字符串：NSString 原样，NSNumber 转字符串，其余返回 nil。
 static NSString *axs_navString(id v) {
     if ([v isKindOfClass:[NSString class]]) {
         NSString *s = [(NSString *)v stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -377,7 +377,7 @@ static NSString *axs_navString(id v) {
     return nil;
 }
 
-/// 判断是否为规划/加载阶段的占位提示句，不是道路名。
+// 判断是否为规划/加载阶段的占位提示句，不是道路名。
 static BOOL axs_navIsPlaceholder(NSString *s) {    if (s.length == 0) return YES;
     NSString *trim = [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     if ([trim isEqualToString:@"0"] || [trim isEqualToString:@"0.0"] || [trim isEqualToString:@"0.00"]) return YES;
@@ -388,8 +388,8 @@ static BOOL axs_navIsPlaceholder(NSString *s) {    if (s.length == 0) return YES
     return NO;
 }
 
-/// 高德 AMapNaviIconType 权威枚举（iOS SDK 头文件）映射到岛内通用转向类别。
-/// 仅覆盖可由 SF Symbol 表达的主方向；环岛/设施/人行等统一回退直行箭头。
+// 高德 AMapNaviIconType 权威枚举（iOS SDK 头文件）映射到岛内通用转向类别。
+// 仅覆盖可由 SF Symbol 表达的主方向；环岛/设施/人行等统一回退直行箭头。
 static NSString *axs_amapTurnForIconType(NSInteger t) {
     switch (t) {
         case 2:  return @"left";    // 左转
@@ -405,7 +405,7 @@ static NSString *axs_amapTurnForIconType(NSInteger t) {
     }
 }
 
-/// 动作中文文本兜底转向映射（高德 nextAction / 腾讯 actionText）。
+// 动作中文文本兜底转向映射（高德 nextAction / 腾讯 actionText）。
 static NSString *axs_navTurnFromActionText(NSString *action) {
     if (action.length == 0) return nil;
     if ([action containsString:@"右转"]) return @"right";
@@ -416,7 +416,7 @@ static NSString *axs_navTurnFromActionText(NSString *action) {
     return nil; // “进入 / 驶入”等不构成主方向，交给图标枚举判定
 }
 
-/// 在嵌套字典/数组里递归查找首个含指定键（任一非空）的字典，兼容顶层包一层数组的 payload。
+// 在嵌套字典/数组里递归查找首个含指定键（任一非空）的字典，兼容顶层包一层数组的 payload。
 static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger depth) {
     if (depth > 5 || coll == nil) return nil;
     @try {
@@ -439,7 +439,7 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return nil;
 }
 
-/// 高德地图（com.autonavi.amap）实时活动字段：distance/unit 距离、nextTarget 道路、nextAction 转向。
+// 高德地图（com.autonavi.amap）实时活动字段：distance/unit 距离、nextTarget 道路、nextAction 转向。
 - (NSDictionary *)amapGuideFromParsedContent:(id)parsedContent {
     if (parsedContent == nil) return nil;
     NSSet<NSString *> *keys = [NSSet setWithObjects:@"distance", @"nextTarget", @"unit", @"nextAction", @"action", @"iconType", nil];
@@ -487,7 +487,7 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return result;
 }
 
-/// 腾讯地图（com.tencent.sosomap）实时活动字段：naviInfo.distanceFirstStr/SecondStr 距离、roadName 道路、actionText 转向。
+// 腾讯地图（com.tencent.sosomap）实时活动字段：naviInfo.distanceFirstStr/SecondStr 距离、roadName 道路、actionText 转向。
 - (NSDictionary *)tencentGuideFromParsedContent:(id)parsedContent {
     if (parsedContent == nil) return nil;
     NSSet<NSString *> *keys = [NSSet setWithObjects:@"roadName", @"distanceFirstStr", @"actionText", @"distanceMeters", nil];
@@ -521,8 +521,8 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return result;
 }
 
-/// 通用导航兜底：不依赖百度 guideModel 私有字段，按文本模式从 payload 字符串里
-/// 识别距离 / 道路 / 转向，供腾讯、苹果地图等其他导航退化为基础导航胶囊。
+// 通用导航兜底：不依赖百度 guideModel 私有字段，按文本模式从 payload 字符串里
+// 识别距离 / 道路 / 转向，供腾讯、苹果地图等其他导航退化为基础导航胶囊。
 - (NSDictionary *)genericGuideFromParsedContent:(id)parsedContent {
     if (parsedContent == nil) return nil;
     NSMutableArray<NSString *> *strings = [NSMutableArray array];
@@ -576,7 +576,7 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return result;
 }
 
-/// 从解析后的 contentData 提取百度地图导航 guideModel（距离/道路/转向图标）。
+// 从解析后的 contentData 提取百度地图导航 guideModel（距离/道路/转向图标）。
 - (NSDictionary *)guideFromParsedContent:(id)parsedContent {
     if (parsedContent == nil) return nil;
     NSDictionary *container = axs_navFindDict(parsedContent, [NSSet setWithObject:@"guideModel"], 0) ?: [parsedContent isKindOfClass:[NSDictionary class]] ? parsedContent : nil;
@@ -602,7 +602,7 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return result;
 }
 
-/// 在解析后的字典/数组里递归按键名匹配，返回命中的导航短文本。
+// 在解析后的字典/数组里递归按键名匹配，返回命中的导航短文本。
 - (NSString *)axs_findStringInCollection:(id)coll keys:(NSArray *)keys depth:(NSInteger)depth {
     if (depth > 3 || coll == nil) return nil;
     @try {
@@ -627,7 +627,7 @@ static NSDictionary *axs_navFindDict(id coll, NSSet<NSString *> *keys, NSInteger
     return nil;
 }
 
-/// 从活动 content / contentUpdate / 解析 payload 保守提取导航短文本（转向/距离/地址）。
+// 从活动 content / contentUpdate / 解析 payload 保守提取导航短文本（转向/距离/地址）。
 - (NSString *)shortTextFromContent:(id)content contentUpdate:(id)contentUpdate parsedContent:(id)parsedContent parsedDescriptor:(id)parsedDescriptor {
     NSArray *textKeys = @[@"shortText", @"text", @"leadingText", @"title", @"body", @"header", @"subtitle", @"address", @"footnote", @"destination", @"distance", @"maneuver", @"turn", @"etaText", @"primaryText", @"secondaryText", @"navText"];
     NSMutableArray *sources = [NSMutableArray array];

@@ -9,10 +9,10 @@
 #import <math.h>
 #import <string.h>
 
-/// 活动标识前缀，避免与音乐 / 实时活动冲突。
+// 活动标识前缀，避免与音乐 / 实时活动冲突。
 static NSString *const kAxsXySysPrefix = @"axs.sys.";
 
-/// 提前声明私有方法，供文件顶部的纯 runtime replacement 回调调用。
+// 提前声明私有方法，供文件顶部的纯 runtime replacement 回调调用。
 @interface AxsXiaoyuSystemModule ()
 - (void)axs_publishScreenshotEvent;
 - (void)axs_xiaoyu_statusBarIndicatorsToHide:(BOOL *)hideRecording sensor:(BOOL *)hideSensor;
@@ -40,7 +40,7 @@ static NSString *const kAxsXySysPrefix = @"axs.sys.";
 - (UIImage *)axs_bluetoothRuneImage;
 @end
 
-/// 只读取消息 id：respondsToSelector 校验后再 objc_msgSend。
+// 只读取消息 id：respondsToSelector 校验后再 objc_msgSend。
 static id axs_safeId(id obj, SEL sel) {
     if (obj == nil) return nil;
     if (![obj respondsToSelector:sel]) return nil;
@@ -123,7 +123,7 @@ static void (*g_origStatusBarItemsFn)(id, SEL, id, id, id) = NULL;
 static BOOL g_statusBarItemsHookInstalled = NO;
 static __weak id g_lastStatusBar = nil;
 
-/// 复制 _UIStatusBarData 并禁用指定 entry（保留 entry 类型，只翻 enabled 位，避免下游按子类读取 type 崩溃）。
+// 复制 _UIStatusBarData 并禁用指定 entry（保留 entry 类型，只翻 enabled 位，避免下游按子类读取 type 崩溃）。
 static void axs_statusBarDisableEntry(id data, NSString *getter, NSString *setter) {
     SEL get = NSSelectorFromString(getter);
     SEL set = NSSelectorFromString(setter);
@@ -148,12 +148,26 @@ static id axs_filterStatusBarData(id data) {
         axs_xiaoyu_log(@"statusbar indicator gate exception: %@", e.reason);
         return data;
     }
-    if (!hideRecording && !hideSensor) return data;
+    BOOL clearAll = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"expClearStatusBar" defaultValue:NO];
+    if (!hideRecording && !hideSensor && !clearAll) return data;
     if (![data conformsToProtocol:@protocol(NSCopying)]) return data;
     id copy = ((id (*)(id, SEL, id))objc_msgSend)(data, @selector(copyWithZone:), NULL);
     if (copy == nil || copy == data) return data;
     if (hideRecording) axs_statusBarDisableEntry(copy, @"backgroundActivityEntry", @"setBackgroundActivityEntry:");
     if (hideSensor) axs_statusBarDisableEntry(copy, @"sensorActivityEntry", @"setSensorActivityEntry:");
+    if (clearAll) {
+        // 样本 expClearStatusBar：清空状态栏全部条目（复制后逐项 enabled=NO）。
+        NSArray *entries = @[@"foregroundActivityEntry", @"cellularEntry", @"wifiEntry", @"batteryEntry",
+                              @"timeStringEntry", @"dataNetworkEntry", @"serviceProviderEntry", @"numericDataNetworkEntry",
+                              @"touchIDEntry", @"locationEntry", @"orientationLockEntry", @"airplaneModeEntry",
+                              @"quietModeEntry", @"batteryDetailEntry", @"downloadsEntry"];
+        for (NSString *key in entries) {
+            @try {
+                id entry = [copy valueForKey:key];
+                if (entry != nil) [entry setValue:@NO forKey:@"enabled"];
+            } @catch (NSException *e) {}
+        }
+    }
     return copy;
 }
 
@@ -167,7 +181,7 @@ static void axs_statusBarItemsHook(id self, SEL _cmd, id data, id style, id anim
     if (g_origStatusBarItemsFn) g_origStatusBarItemsFn(self, _cmd, axs_filterStatusBarData(data), style, anims);
 }
 
-/// 岛上录屏活动出现/移除后，主动用当前数据重驱一次状态栏，使红条立即隐藏/恢复（否则要等下一次系统更新）。
+// 岛上录屏活动出现/移除后，主动用当前数据重驱一次状态栏，使红条立即隐藏/恢复（否则要等下一次系统更新）。
 static void axs_refreshStatusBarIndicators(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
@@ -207,11 +221,11 @@ static void axs_screenshotHook(id self, SEL _cmd) {
     }
 }
 
-/// 截图预览窗即将展示：上岛开关开启时阻断原生左下角预览浮窗（截图已保存，不受影响）。
+// 截图预览窗即将展示：上岛开关开启时阻断原生左下角预览浮窗（截图已保存，不受影响）。
 static void axs_shotWinHook(id self, SEL _cmd) {
     g_lastScreenCapturer = self;
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableScreenshot" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"screenshot" defaultValue:YES];
     if (suppress) {
         axs_xiaoyu_log(@"screenshot: native preview window suppressed");
         @try {
@@ -229,10 +243,10 @@ static void axs_shotWinHook(id self, SEL _cmd) {
     }
 }
 
-/// shouldUseScreenCapturerForScreenshots（元类无参 BOOL）：开关开启时返回 NO，不使用该 capturer 展示预览/缩略图。
+// shouldUseScreenCapturerForScreenshots（元类无参 BOOL）：开关开启时返回 NO，不使用该 capturer 展示预览/缩略图。
 static BOOL axs_shouldUseHook(id self, SEL _cmd) {
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableScreenshot" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"screenshot" defaultValue:YES];
     if (suppress) {
         NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
         if (now - g_lastShotPublish > 3.0) {
@@ -254,10 +268,10 @@ static BOOL axs_shouldUseHook(id self, SEL _cmd) {
     return g_origShouldUseFn ? g_origShouldUseFn(self, _cmd) : YES;
 }
 
-/// playScreenshotSound：开关开启时不播放截图音效，不调原 IMP。
+// playScreenshotSound：开关开启时不播放截图音效，不调原 IMP。
 static void axs_playSoundHook(id self, SEL _cmd) {
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableScreenshot" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"screenshot" defaultValue:YES];
     if (suppress) {
         axs_xiaoyu_log(@"screenshot: playScreenshotSound suppressed");
         return;
@@ -287,7 +301,7 @@ static void axs_volumeHook(id self, SEL _cmd, float volume) {
     }
 }
 
-/// 从 UNNotificationRequest 只读提取 bundleID / 标题 / 正文 / 去重 ID（多层兜底 selector）。
+// 从 UNNotificationRequest 只读提取 bundleID / 标题 / 正文 / 去重 ID（多层兜底 selector）。
 static void axs_notifExtract(id request, NSString **bundleOut, NSString **titleOut,
                              NSString **bodyOut, NSString **identOut) {
     if (request == nil) return;
@@ -330,7 +344,7 @@ static void axs_notifHook(id self, SEL _cmd, id request) {
 
     // 默认放行原生横幅；仅当用户开启“隐藏原生通知横幅”开关时才阻断原 IMP。
     BOOL hideNative = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"hideNativeNotification" defaultValue:NO];
+        axs_xiaoyu_boolForKey:@"expNotifNotch" defaultValue:NO];
     if (!hideNative) {
         if (g_origNotifFn) g_origNotifFn(self, _cmd, request);
     } else {
@@ -351,14 +365,14 @@ static void axs_notifHook(id self, SEL _cmd, id request) {
     }
 }
 
-/// 拦截低电量原生确认弹窗：识别 SBLowPowerAlertItem，电池上岛开关开启时不激活原弹窗。
+// 拦截低电量原生确认弹窗：识别 SBLowPowerAlertItem，电池上岛开关开启时不激活原弹窗。
 static void axs_activateAlertHook(id self, SEL _cmd, id item) {
     BOOL block = NO;
     @try {
         Class lowCls = NSClassFromString(@"SBLowPowerAlertItem");
         if (lowCls != Nil && item != nil && [item isKindOfClass:lowCls]) {
             BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-                axs_xiaoyu_boolForKey:@"enableBattery" defaultValue:YES];
+                axs_xiaoyu_boolForKey:@"battery" defaultValue:YES];
             block = suppress;
         }
     } @catch (NSException *e) {
@@ -371,7 +385,7 @@ static void axs_activateAlertHook(id self, SEL _cmd, id item) {
     if (g_origActivateAlertFn) g_origActivateAlertFn(self, _cmd, item);
 }
 
-/// 静音位快照：avCache 回调 cache:didUpdateRingerMuted:，放行原 IMP，仅缓存最新静音态。
+// 静音位快照：avCache 回调 cache:didUpdateRingerMuted:，放行原 IMP，仅缓存最新静音态。
 static void axs_ringerCacheHook(id self, SEL _cmd, id cache, BOOL muted) {
     g_ringerMuted = muted;
     @try {
@@ -387,10 +401,10 @@ static void axs_ringerCacheHook(id self, SEL _cmd, id cache, BOOL muted) {
     if (g_origRingerCacheFn) g_origRingerCacheFn(self, _cmd, cache, muted);
 }
 
-/// 原生静音 pill / HUD 即将展示：铃声上岛开关开启时阻断原弹窗（状态更新不受影响）。
+// 原生静音 pill / HUD 即将展示：铃声上岛开关开启时阻断原弹窗（状态更新不受影响）。
 static void axs_ringerAlertPresentHook(id self, SEL _cmd, id element) {
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableRinger" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"ringer" defaultValue:YES];
     if (suppress) {
         axs_xiaoyu_log(@"ringer: native alert pill suppressed");
         return;
@@ -400,7 +414,7 @@ static void axs_ringerAlertPresentHook(id self, SEL _cmd, id element) {
 
 static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     BOOL suppress = [[AxsXiaoyuConfig axs_xiaoyu_shared]
-        axs_xiaoyu_boolForKey:@"enableRinger" defaultValue:YES];
+        axs_xiaoyu_boolForKey:@"ringer" defaultValue:YES];
     if (suppress) {
         axs_xiaoyu_log(@"ringer: native HUD suppressed");
         return;
@@ -509,7 +523,7 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     });
 }
 
-/// 纯 runtime 安装私有 hook：安装前校验参数个数与类型编码；独立 orig 指针；先放行原 IMP。
+// 纯 runtime 安装私有 hook：安装前校验参数个数与类型编码；独立 orig 指针；先放行原 IMP。
 - (void)axs_installPrivateHooks {
     [self axs_probeScreenshotClasses];
     [self axs_probeBiometricResource];
@@ -753,7 +767,7 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     }
 }
 
-/// 岛上正持有录屏活动时，隐藏状态栏录屏红条；sensor 绿点暂无对应岛活动，先不隐藏（保持系统行为）。
+// 岛上正持有录屏活动时，隐藏状态栏录屏红条；sensor 绿点暂无对应岛活动，先不隐藏（保持系统行为）。
 - (void)axs_xiaoyu_statusBarIndicatorsToHide:(BOOL *)hideRecording sensor:(BOOL *)hideSensor {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"recording"];
     AxsXiaoyuActivity *act = [self.controller activityWithIdentifier:ident];
@@ -771,12 +785,12 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     }
     // 子开关关闭：移除对应残留活动。
     NSArray<NSArray<NSString *> *> *pairs = @[
-        @[@"enableScreenshot", @"screenshot"],
-        @[@"enableBattery", @"battery"],
+        @[@"screenshot", @"screenshot"],
+        @[@"battery", @"battery"],
         @[@"enableVolume", @"volume"],
         @[@"enableRecording", @"recording"],
-        @[@"enableBluetooth", @"bluetooth"],
-        @[@"enableRinger", @"ringer"],
+        @[@"bluetooth", @"bluetooth"],
+        @[@"ringer", @"ringer"],
         @[@"enableFocus", @"focus"],
         @[@"enableBiometric", @"biometric"],
     ];
@@ -819,7 +833,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 #pragma mark - 通知回调
 
 - (void)axs_handleScreenshot:(NSNotification *)note {
-    if (![self axs_gateSwitchKey:@"enableScreenshot" activitySuffix:@"screenshot"]) return;
+    if (![self axs_gateSwitchKey:@"screenshot" activitySuffix:@"screenshot"]) return;
     axs_xiaoyu_log(@"sys event: screenshot");
     [self axs_publishEventWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"screenshot"]
                                 symbol:@"camera.fill"
@@ -848,7 +862,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleBluetooth:(NSNotification *)note {
-    if (![self axs_sysEnabled:@"enableBluetooth"]) return;
+    if (![self axs_sysEnabled:@"bluetooth"]) return;
     NSString *name = [self axs_bluetoothDeviceName:note.userInfo];
     BOOL connected = [note.name hasSuffix:@"ConnectSuccessNotification"];
     axs_xiaoyu_log(@"sys event: bluetooth %@ name=%@ info=%@", note.name, name, note.userInfo);
@@ -860,8 +874,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
                               expireAfter:2.5];
 }
 
-/// 自绘标准蓝牙符文（Balthasar 几何，对齐系统蓝牙符号比例）；避免 SF Symbol `bluetooth`
-/// 在部分版本返回 nil 导致图标变圆圈兜底。
+// 自绘标准蓝牙符文（Balthasar 几何，对齐系统蓝牙符号比例）；避免 SF Symbol `bluetooth`
+// 在部分版本返回 nil 导致图标变圆圈兜底。
 - (UIImage *)axs_bluetoothRuneImage {
     CGFloat s = 16.0;
     UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
@@ -894,7 +908,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     return [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
-/// 从蓝牙通知 userInfo 只读兜底提取设备名（键名随系统版本不同，多键尝试）。
+// 从蓝牙通知 userInfo 只读兜底提取设备名（键名随系统版本不同，多键尝试）。
 - (nullable NSString *)axs_bluetoothDeviceName:(nullable NSDictionary *)info {
     if (![info isKindOfClass:[NSDictionary class]]) return nil;
     NSArray<NSString *> *nameKeys = @[@"BluetoothDeviceName", @"name", @"deviceName", @"localName"];
@@ -922,7 +936,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     [self axs_publishVolumeActivityWithLevel:volume];
 }
 
-/// 音量卡专用：原生长条填充比例，不显示百分比文字。
+// 音量卡专用：原生长条填充比例，不显示百分比文字。
 - (void)axs_publishVolumeActivityWithLevel:(float)level {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"volume"];
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
@@ -935,9 +949,9 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     [self axs_resetExpireTimerForIdentifier:ident expireAfter:2.0];
 }
 
-/// 截图 hook 事件（私有方法回调入口，独立门控）。
+// 截图 hook 事件（私有方法回调入口，独立门控）。
 - (void)axs_publishScreenshotEvent {
-    if (![self axs_gateSwitchKey:@"enableScreenshot" activitySuffix:@"screenshot"]) return;
+    if (![self axs_gateSwitchKey:@"screenshot" activitySuffix:@"screenshot"]) return;
     axs_xiaoyu_log(@"sys event: screenshot via hook");
     [self axs_publishEventWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"screenshot"]
                                 symbol:@"camera.fill"
@@ -946,14 +960,14 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
                             expireAfter:4.5];
 }
 
-/// 音量 hook 事件（SBVolumeControl 回调，level 为 0..1）。
+// 音量 hook 事件（SBVolumeControl 回调，level 为 0..1）。
 - (void)axs_publishVolumeEventWithLevel:(float)level {
     if (![self axs_gateSwitchKey:@"enableVolume" activitySuffix:@"volume"]) return;
     axs_xiaoyu_log(@"sys event: volume via hook = %d%%", (int)lroundf(MAX(0.0f, MIN(1.0f, level)) * 100.0f));
     [self axs_publishVolumeActivityWithLevel:level];
 }
 
-/// 只读查询当前屏幕是否被录制（录屏/镜像）；通知回调与快照轮询复用，异常按未录制处理。
+// 只读查询当前屏幕是否被录制（录屏/镜像）；通知回调与快照轮询复用，异常按未录制处理。
 - (BOOL)axs_isScreenCaptured {
     @try {
         UIScreen *screen = [UIScreen mainScreen];
@@ -998,7 +1012,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_publishBatterySnapshot {
-    if (![self axs_gateSwitchKey:@"enableBattery" activitySuffix:@"battery"]) return;
+    if (![self axs_gateSwitchKey:@"battery" activitySuffix:@"battery"]) return;
     NSProcessInfo *info = [NSProcessInfo processInfo];
     BOOL lowPower = [info respondsToSelector:@selector(isLowPowerModeEnabled)]
         ? [info isLowPowerModeEnabled] : NO;
@@ -1039,7 +1053,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
                                      expireAfter:expire];
 }
 
-/// 电池卡专用发布：图标由内容视图按电量自绘内嵌电量电池，不使用 SF Symbol 电池图标。
+// 电池卡专用发布：图标由内容视图按电量自绘内嵌电量电池，不使用 SF Symbol 电池图标。
 - (void)axs_publishBatteryActivityWithTitle:(NSString *)title
                                      percent:(CGFloat)percent
                                     charging:(BOOL)charging
@@ -1056,7 +1070,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     [self axs_resetExpireTimerForIdentifier:ident expireAfter:expire];
 }
 
-/// 私有探针：读取剩余充满时间（秒），取不到返回 nil；全程 @try，不臆造数值。
+// 私有探针：读取剩余充满时间（秒），取不到返回 nil；全程 @try，不臆造数值。
 - (nullable NSString *)axs_timeToFullChargeText {
     @try {
         // 1) IOKit AppleSmartBattery: TimeToFullCharge（秒），取不到再走 ObjC 私有候选。
@@ -1122,8 +1136,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     return nil;
 }
 
-/// IOKit 只读探针：经 AppleSmartBattery 服务读 TimeToFullCharge（秒）；并 dump 全部电池键名。
-/// 全程 @try，dlopen/dlsym 动态取符号，不链接 IOKit；取不到返回 nil，不臆造分钟数。
+// IOKit 只读探针：经 AppleSmartBattery 服务读 TimeToFullCharge（秒）；并 dump 全部电池键名。
+// 全程 @try，dlopen/dlsym 动态取符号，不链接 IOKit；取不到返回 nil，不臆造分钟数。
 - (nullable NSNumber *)axs_iokitTimeToFullCharge {
     @try {
         void *h = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW);
@@ -1179,7 +1193,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     return nil;
 }
 
-/// 截图相关候选类方法列表标定探针：落日志供下一轮定位缩略图 / 预览展示与编辑器入口。
+// 截图相关候选类方法列表标定探针：落日志供下一轮定位缩略图 / 预览展示与编辑器入口。
 - (void)axs_probeScreenshotClasses {
     NSArray<NSString *> *names = @[
         @"SSScreenCapturer", @"SBScreenshotManager", @"SSScreenshotsWindow",
@@ -1210,8 +1224,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     }
 }
 
-/// 锁屏 Face ID 探针：dump SBUIBiometricResource 的类/实例方法与单例候选，
-/// 事件枚举与观察者注册选择器待真机回传后再标定，不在未标定前臆造注册。
+// 锁屏 Face ID 探针：dump SBUIBiometricResource 的类/实例方法与单例候选，
+// 事件枚举与观察者注册选择器待真机回传后再标定，不在未标定前臆造注册。
 - (void)axs_probeBiometricResource {
     @try {
         Class cls = NSClassFromString(@"SBUIBiometricResource");
@@ -1260,8 +1274,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     }
 }
 
-/// 注册 SBUIBiometricResource 观察者，接收锁屏 Face ID 匹配事件（协议方法
-/// biometricResource:observeEvent:，事件为 unsigned long long 枚举）。
+// 注册 SBUIBiometricResource 观察者，接收锁屏 Face ID 匹配事件（协议方法
+// biometricResource:observeEvent:，事件为 unsigned long long 枚举）。
 - (void)axs_registerBiometricObserver {
     @try {
         Class cls = NSClassFromString(@"SBUIBiometricResource");
@@ -1292,10 +1306,10 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     }
 }
 
-/// SBUIBiometricResourceObserver 协议回调：事件枚举头文件未暴露明文取值。
-/// 样本 DSSystemModule biometricEvent: 实证：event==4 走 state1（成功/结果态），
-/// event∈{9,10,11} 走 state2（识别中态），其余事件样本直接忽略；真机锁屏序列
-/// 12→29→13→13→3→4 未含 9/10/11，故保留 12/29/13/3 兜底为识别中，便于锁屏可见。
+// SBUIBiometricResourceObserver 协议回调：事件枚举头文件未暴露明文取值。
+// 样本 DSSystemModule biometricEvent: 实证：event==4 走 state1（成功/结果态），
+// event∈{9,10,11} 走 state2（识别中态），其余事件样本直接忽略；真机锁屏序列
+// 12→29→13→13→3→4 未含 9/10/11，故保留 12/29/13/3 兜底为识别中，便于锁屏可见。
 - (void)biometricResource:(id)resource observeEvent:(unsigned long long)event {
     @try {
         g_bioLastEvent = event;
@@ -1354,7 +1368,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     }
 }
 
-/// 面容状态上岛：state=0 检测/匹配中（faceid 图标 + “面容识别”），state=1 认证成功（对勾 + 绿 + 脉冲）。
+// 面容状态上岛：state=0 检测/匹配中（faceid 图标 + “面容识别”），state=1 认证成功（对勾 + 绿 + 脉冲）。
 - (void)axs_publishBiometricState:(NSInteger)state ident:(NSString *)ident {
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
     activity.identifier = ident;
@@ -1405,7 +1419,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_publishRingerSnapshot {
-    if (![self axs_gateSwitchKey:@"enableRinger" activitySuffix:@"ringer"]) return;
+    if (![self axs_gateSwitchKey:@"ringer" activitySuffix:@"ringer"]) return;
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"ringer"];
     BOOL muted = g_ringerMuted;
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
@@ -1428,7 +1442,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
                                  title:@"专注模式" subtitle:nil expireAfter:0];
 }
 
-/// 通知镜像：把横幅通知上岛；去重 ID 缺失时用 bundle+正文生成稳定标识。
+// 通知镜像：把横幅通知上岛；去重 ID 缺失时用 bundle+正文生成稳定标识。
 - (void)axs_publishNotificationWithBundle:(nullable NSString *)bundle
                                     title:(nullable NSString *)title
                                      body:(nullable NSString *)body
@@ -1473,19 +1487,19 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 #pragma mark - 通用发布
 
-/// 读取某一类系统事件的独立开关（默认开启）。
+// 读取某一类系统事件的独立开关（默认开启）。
 - (BOOL)axs_sysEnabled:(NSString *)key {
     return [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:key defaultValue:YES];
 }
 
-/// 开关关闭时移除对应活动并返回 YES。
+// 开关关闭时移除对应活动并返回 YES。
 - (BOOL)axs_gateSwitchKey:(NSString *)switchKey activitySuffix:(NSString *)suffix {
     if ([self axs_sysEnabled:switchKey]) return YES;
     [self.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:suffix]];
     return NO;
 }
 
-/// 点击录屏卡：经标定接口停止录屏并移除本地卡；全程 @try，调用前校验方法存在与签名归属。
+// 点击录屏卡：经标定接口停止录屏并移除本地卡；全程 @try，调用前校验方法存在与签名归属。
 - (void)axs_stopRecording {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"recording"];
     // 带 completion/handler 的私有方法必须传非空 block；传 nil 会让 XPC 解包 reply block 直接抛异常。
@@ -1626,8 +1640,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     axs_refreshStatusBarIndicators();
 }
 
-/// 点击截图卡：仅当现存系统截图预览窗（SSScreenshotsWindow）确实存在时激活其远程视图；
-/// 被压制未创建的窗口不强拉，也不调用带 completion 的私有 prepare 方法（传 nil handler 会硬崩）。
+// 点击截图卡：仅当现存系统截图预览窗（SSScreenshotsWindow）确实存在时激活其远程视图；
+// 被压制未创建的窗口不强拉，也不调用带 completion 的私有 prepare 方法（传 nil handler 会硬崩）。
 - (void)axs_activateScreenshotPreview {
     @try {
         Class winCls = NSClassFromString(@"SSScreenshotsWindow");
@@ -1761,7 +1775,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     self.expireTimers[ident] = timer;
 }
 
-/// 主动查询当前活跃音量（AVSystemController）；接口不可用时返回 -1。
+// 主动查询当前活跃音量（AVSystemController）；接口不可用时返回 -1。
 - (float)axs_queryActiveVolume {
     @try {
         Class avcClass = NSClassFromString(@"AVSystemController");
