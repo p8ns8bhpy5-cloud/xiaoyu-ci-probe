@@ -122,13 +122,18 @@
     return 118.0;
 }
 
+- (BOOL)usesCustomExpandedLayout {
+    return NO;
+}
+
 - (void)setExpanded:(BOOL)expanded {
     _expanded = expanded;
-    _expandedStack.hidden = !expanded;
+    BOOL custom = [self usesCustomExpandedLayout];
+    _expandedStack.hidden = !expanded || custom;
     for (UIView *v in @[_iconView, _textLabel, _leadingLabel, _levelFill, _artworkView]) {
         v.hidden = expanded;
     }
-    if (expanded) {
+    if (expanded && !custom) {
         [self renderExpanded];
     }
     [self setNeedsLayout];

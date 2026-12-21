@@ -38,7 +38,7 @@
 			<key>dsColor</key>
 			<string>#9F5BFF</string>
 			<key>dsPlist</key>
-			<string>外观</string>
+			<string>Appearance</string>
 			<key>dsSymbol</key>
 			<string>paintbrush.fill</string>
 			<key>label</key>
@@ -52,7 +52,7 @@
 			<key>dsColor</key>
 			<string>#FF4F8B</string>
 			<key>dsPlist</key>
-			<string>动效</string>
+			<string>Motion</string>
 			<key>dsSymbol</key>
 			<string>wand.and.stars</string>
 			<key>label</key>
@@ -100,7 +100,7 @@
 			<key>dsColor</key>
 			<string>#FF453A</string>
 			<key>dsPlist</key>
-			<string>通知提醒</string>
+			<string>Notices</string>
 			<key>dsSymbol</key>
 			<string>bell.badge.fill</string>
 			<key>label</key>
@@ -126,7 +126,7 @@
 			<key>detail</key>
 			<string>AxsXiaoyuPageController</string>
 			<key>dsPlist</key>
-			<string>实验功能</string>
+			<string>Experimental</string>
 			<key>id</key>
 			<string>experimental</string>
 			<key>label</key>

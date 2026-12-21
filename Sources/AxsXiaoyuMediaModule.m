@@ -520,35 +520,20 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
 }
 
 - (void)stopWavePolling {
+    // 暂停只停轮询定时器：保留 analyzer / 观察者挂载，避免暂停瞬间向私有集合摘除观察者引发不稳定。
     @try {
-        if (self.analyzer != nil) {
-            SEL removeSel = NSSelectorFromString(@"removeObserver:");
-            SEL obsSel = NSSelectorFromString(@"observers");
-            BOOL canRemove = NO;
-            if ([self.analyzer respondsToSelector:removeSel]) {
-                // 仅当 observers 是可变集合（响应 removeObject:）才移除，避免向不可变数组发删除方法崩溃。
-                id obs = [self.analyzer respondsToSelector:obsSel]
-                    ? ((id (*)(id, SEL))objc_msgSend)(self.analyzer, obsSel) : nil;
-                canRemove = [obs respondsToSelector:@selector(removeObject:)];
-            }
-            if (canRemove) {
-                ((void (*)(id, SEL, id))objc_msgSend)(self.analyzer, removeSel, self);
-            }
-        }
         if (self.tap != nil) {
             SEL stopSel = NSSelectorFromString(@"stop");
             if ([self.tap respondsToSelector:stopSel]) {
                 ((void (*)(id, SEL))objc_msgSend)(self.tap, stopSel);
             }
+            self.tap = nil;
         }
     } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave detach exception: %@", e.reason);
+        axs_xiaoyu_log(@"wave stop exception: %@", e.reason);
     }
     [self.waveTimer invalidate];
     self.waveTimer = nil;
-    self.currentLevels = nil;
-    self.analyzer = nil;
-    self.tap = nil;
 }
 
 // 启动 MPCProcessAudioTap 音频采集（备链路），delegate 回调取时域振幅分桶。
@@ -699,10 +684,11 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
         axs_xiaoyu_log(@"sendCommand unavailable");
         return;
     }
+    axs_xiaoyu_log(@"sendCommand request: cmd=%d", command);
     dispatch_async(dispatch_get_main_queue(), ^{
         @try {
-            self.sendCmdFn(command, nil);
-            axs_xiaoyu_log(@"sendCommand dispatched: cmd=%d", command);
+            int ok = self.sendCmdFn(command, nil);
+            axs_xiaoyu_log(@"sendCommand result: cmd=%d ok=%d", command, ok);
         } @catch (NSException *e) {
             axs_xiaoyu_log(@"sendCommand exception: cmd=%d reason=%@", command, e.reason);
         }

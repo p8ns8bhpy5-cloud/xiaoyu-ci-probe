@@ -29,6 +29,7 @@
     CGPoint _panStart;
     BOOL _panIsScrub;
     BOOL _panIsStretch;
+    BOOL _didSwipeHorizontal;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -312,8 +313,26 @@
     if (!self.expanded && CGRectContainsPoint([self notchRect], point) && (_notchTap.enabled || _notchHold.enabled)) {
         return self;
     }
-    if (CGRectContainsPoint(_body.frame, point) || CGRectContainsPoint(_bubbleStack.frame, point)) return self;
+    if (CGRectContainsPoint(_body.frame, point)) {
+        if (self.expanded) {
+            // 展开态允许命中内容视图内的按钮（上一首/播放/下一首等）。
+            UIView *hit = [super hitTest:point withEvent:event];
+            if (hit != nil) return hit;
+        }
+        return self;
+    }
+    if (CGRectContainsPoint(_bubbleStack.frame, point)) return self;
     return nil;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)touch {
+    // 内容视图里的按钮自行处理点击，岛手势不再重复响应。
+    UIView *v = touch.view;
+    while (v != nil) {
+        if ([v isKindOfClass:[UIControl class]]) return NO;
+        v = v.superview;
+    }
+    return YES;
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
@@ -357,32 +376,61 @@
     }
 }
 
-// 跟手 Pan：展开态拖动进度条 = 拖动；紧凑态竖直拉伸；快速上滑 = 收起；水平滑动 = 切歌动作。
+// 跟手 Pan：展开态拖动进度条 = 拖动；紧凑态竖直拉伸；快速上滑 = 收起；水平滑动 = 切歌/翻页。
+// 水平滑动改为位移超过阈值即触发（不依赖抬手瞬间速度），左右方向对称识别。
 - (void)handlePan:(UIPanGestureRecognizer *)g {
     CGPoint p = [g locationInView:self];
     CGPoint v = [g velocityInView:self];
+    CGPoint t = [g translationInView:self];
     switch (g.state) {
         case UIGestureRecognizerStateBegan:
             _panStart = p;
-            _panIsScrub = self.expanded && fabs(v.x) > fabs(v.y) && p.y > self.layout.notchHeight;
-            _panIsStretch = !self.expanded && fabs(v.y) > fabs(v.x);
+            _panIsScrub = NO;
+            _panIsStretch = NO;
+            _didSwipeHorizontal = NO;
             break;
-        case UIGestureRecognizerStateChanged:
+        case UIGestureRecognizerStateChanged: {
+            CGFloat dx = t.x, dy = t.y;
+            if (_didSwipeHorizontal) {
+                if (_panIsScrub) {
+                    CGFloat progress = (p.x - _body.frame.origin.x) / MAX(1.0, _body.frame.size.width);
+                    if ([self.delegate respondsToSelector:@selector(islandViewDidScrub:progress:)]) {
+                        [self.delegate islandViewDidScrub:self progress:MIN(1.0, MAX(0.0, progress))];
+                    }
+                }
+                break;
+            }
+            // 水平滑动：位移够大且明显偏横向，立刻触发一次（左右对称）。
+            if (fabs(dx) > 30.0 && fabs(dx) > fabs(dy) * 1.2) {
+                _didSwipeHorizontal = YES;
+                if (self.expanded) {
+                    _panIsScrub = YES;
+                    CGFloat progress = (p.x - _body.frame.origin.x) / MAX(1.0, _body.frame.size.width);
+                    if ([self.delegate respondsToSelector:@selector(islandViewDidScrub:progress:)]) {
+                        [self.delegate islandViewDidScrub:self progress:MIN(1.0, MAX(0.0, progress))];
+                    }
+                } else if ([self.delegate respondsToSelector:@selector(islandViewDidSwipeHorizontally:direction:)]) {
+                    [self.delegate islandViewDidSwipeHorizontally:self direction:dx > 0 ? 1 : -1];
+                }
+                break;
+            }
+            if (!self.expanded && fabs(dy) > 8.0 && fabs(dy) > fabs(dx)) {
+                _panIsStretch = YES;
+                if ([self.delegate respondsToSelector:@selector(islandViewDidStretch:offset:)]) {
+                    [self.delegate islandViewDidStretch:self offset:dy];
+                }
+                [self setStretchOffset:dy];
+            }
+            break;
+        }
+        default: {
+            CGFloat dx = t.x, dy = t.y;
+            CGPoint pEnd = p;
             if (_panIsScrub) {
-                CGFloat progress = (p.x - _body.frame.origin.x) / MAX(1.0, _body.frame.size.width);
+                CGFloat progress = (pEnd.x - _body.frame.origin.x) / MAX(1.0, _body.frame.size.width);
                 if ([self.delegate respondsToSelector:@selector(islandViewDidScrub:progress:)]) {
                     [self.delegate islandViewDidScrub:self progress:MIN(1.0, MAX(0.0, progress))];
                 }
-            } else if (_panIsStretch) {
-                if ([self.delegate respondsToSelector:@selector(islandViewDidStretch:offset:)]) {
-                    [self.delegate islandViewDidStretch:self offset:p.y - _panStart.y];
-                }
-                [self setStretchOffset:p.y - _panStart.y];
-            }
-            break;
-        default: {
-            if (_panIsScrub && [self.delegate respondsToSelector:@selector(islandViewDidScrub:progress:)]) {
-                [self.delegate islandViewDidScrub:self progress:MIN(1.0, MAX(0.0, (p.x - _body.frame.origin.x) / MAX(1.0, _body.frame.size.width)))];
             }
             if (_panIsStretch) {
                 [self releaseStretch];
@@ -390,18 +438,20 @@
                     [self.delegate islandViewDidEndStretch:self];
                 }
             }
-            CGFloat dx = p.x - _panStart.x, dy = p.y - _panStart.y;
-            if (fabs(dx) > 40.0 && fabs(dx) > fabs(dy) && fabs(v.x) > 300.0) {
-                if ([self.delegate respondsToSelector:@selector(islandViewDidSwipeHorizontally:direction:)]) {
-                    [self.delegate islandViewDidSwipeHorizontally:self direction:dx > 0 ? 1 : -1];
-                }
-            } else if (dy < -40.0 && fabs(dy) > fabs(dx) && v.y < -400.0) {
-                if ([self.delegate respondsToSelector:@selector(islandViewDidSwipeUp:)]) {
-                    [self.delegate islandViewDidSwipeUp:self];
+            if (!_didSwipeHorizontal && !_panIsScrub) {
+                if (fabs(dx) > 30.0 && fabs(dx) > fabs(dy) * 1.2) {
+                    if ([self.delegate respondsToSelector:@selector(islandViewDidSwipeHorizontally:direction:)]) {
+                        [self.delegate islandViewDidSwipeHorizontally:self direction:dx > 0 ? 1 : -1];
+                    }
+                } else if (dy < -30.0 && fabs(dy) > fabs(dx)) {
+                    if (v.y < -150.0 && [self.delegate respondsToSelector:@selector(islandViewDidSwipeUp:)]) {
+                        [self.delegate islandViewDidSwipeUp:self];
+                    }
                 }
             }
             _panIsScrub = NO;
             _panIsStretch = NO;
+            _didSwipeHorizontal = NO;
             break;
         }
     }

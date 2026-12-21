@@ -25,6 +25,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // 展开态重绘（子类可覆写后再调 super）。
 - (void)renderExpanded;
+// 子类自带完整展开布局（如音乐大封面）时返回 YES，基类不再显示通用展开栈。
+- (BOOL)usesCustomExpandedLayout;
 
 // 字体（面板 fontStyle / shrinkText）。
 + (UIFont *)xy_fontWithSize:(CGFloat)size weight:(UIFontWeight)weight;

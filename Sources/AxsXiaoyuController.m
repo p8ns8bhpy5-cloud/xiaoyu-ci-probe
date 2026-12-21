@@ -37,7 +37,7 @@
 @property (nonatomic, assign) BOOL peeking;
 @property (nonatomic, assign) BOOL userInteracting;
 @property (nonatomic, strong) NSTimer *collapseTimer;
-@property (nonatomic, strong) NSTimer *transientTimer;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSTimer *> *transientTimers;
 @property (nonatomic, strong) NSString *frontmostBundle;
 @property (nonatomic, assign) AxsXiaoyuLayout layout;
 @property (nonatomic, strong) UIImpactFeedbackGenerator *hapticGenerator;
@@ -325,17 +325,25 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (void)updateActivity:(AxsXiaoyuActivity *)activity {
     if (activity == nil || activity.identifier == nil) return;
+    BOOL isNew = NO;
+    NSUInteger newIndex = 0;
     @synchronized (self.mutableActivities) {
         NSUInteger existing = [self.mutableActivities indexOfObjectPassingTest:^BOOL(AxsXiaoyuActivity *a, NSUInteger idx, BOOL *stop) {
             return [a.identifier isEqualToString:activity.identifier];
         }];
-        if (existing == NSNotFound) [self.mutableActivities addObject:activity];
+        if (existing == NSNotFound) { [self.mutableActivities addObject:activity]; isNew = YES; }
         else [self.mutableActivities setObject:activity atIndexedSubscript:existing];
         [self.mutableActivities sortUsingComparator:^NSComparisonResult(AxsXiaoyuActivity *a, AxsXiaoyuActivity *b) {
             if (a.priority != b.priority) return a.priority > b.priority ? NSOrderedAscending : NSOrderedDescending;
             return NSOrderedSame;
         }];
+        if (isNew) {
+            // 新到的活动立刻切到它自己的内容，避免停在旧活动（音乐/充电/截图）上。
+            newIndex = [self.mutableActivities indexOfObjectIdenticalTo:activity];
+            if (newIndex == NSNotFound) newIndex = 0;
+        }
     }
+    if (isNew) self.currentIndex = newIndex;
     if (activity.duration > 0 && !activity.staysUntilDismissed) [self restartTransientTimerFor:activity];
     [self render];
     [self restartCollapseTimer];
@@ -470,7 +478,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         case AxsXiaoyuActivityKindLive: cls = [AxsXiaoyuLiveContentView class]; break;
         default: cls = [AxsXiaoyuContentView class]; break;
     }
-    if (self.currentContentView != nil && [self.currentContentView isKindOfClass:cls]) return self.currentContentView;
+    if (self.currentContentView != nil && [self.currentContentView isMemberOfClass:cls]) return self.currentContentView;
     AxsXiaoyuContentView *view = [[cls alloc] init];
     __weak typeof(self) weakSelf = self;
     view.actionRequest = ^(NSString *action) {
@@ -535,14 +543,22 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)restartTransientTimerFor:(AxsXiaoyuActivity *)activity {
-    [self.transientTimer invalidate];
-    if (activity.duration <= 0) return;
+    if (activity.duration <= 0 || activity.identifier == nil) return;
+    if (self.transientTimers == nil) self.transientTimers = [NSMutableDictionary dictionary];
     NSString *ident = activity.identifier;
-    self.transientTimer = [NSTimer scheduledTimerWithTimeInterval:activity.duration target:self selector:@selector(transientFired:) userInfo:ident repeats:NO];
-}
-
-- (void)transientFired:(NSTimer *)timer {
-    [self removeActivityWithIdentifier:timer.userInfo];
+    NSTimer *old = self.transientTimers[ident];
+    if (old != nil) [old invalidate];
+    __weak typeof(self) weakSelf = self;
+    NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:activity.duration repeats:NO block:^(NSTimer *t) {
+        typeof(weakSelf) strongSelf = weakSelf;
+        if (strongSelf == nil) return;
+        [strongSelf.transientTimers removeObjectForKey:ident];
+        // 仅在仍是同一条活动（未被同 id 新事件刷新替换）时移除，避免误删新卡片。
+        if ([strongSelf activityWithIdentifier:ident] == activity) {
+            [strongSelf removeActivityWithIdentifier:ident];
+        }
+    }];
+    self.transientTimers[ident] = timer;
 }
 
 #pragma mark - 手势回调

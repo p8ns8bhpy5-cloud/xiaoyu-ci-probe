@@ -5,36 +5,172 @@
 
 // ---------------------------------------------------------------------------
 // 音乐（对应样本 DSMediaContentView）：紧凑 = 封面 + 波形 + 歌名；
-// 展开 = 大封面 + 标题 / 艺人 + 进度 + 上一首 / 播放 / 下一首 + 音量条。
+// 展开 = 大封面 + 歌名 / 艺人 + 进度 + 上一首 / 播放 / 下一首。
+// 展开态全部采用 frame 布局（避免在旋转/弹簧动画期间 Auto Layout 反复重建子视图）。
 // ---------------------------------------------------------------------------
 @interface AxsXiaoyuMediaContentView : AxsXiaoyuContentView
-- (void)addControl:(NSString *)symbol action:(void (^)(void))action big:(BOOL)big;
-- (NSTimeInterval)linkTime:(NSUInteger)i;
-- (void)controlTapped:(UIButton *)sender;
 @end
 
 @implementation AxsXiaoyuMediaContentView {
     UIView *_waveView;
     CADisplayLink *_link;
-    NSArray<NSNumber *> *_levels;
-    UIProgressView *_progress;
-    UILabel *_artist;
     UIImageView *_bigArt;
-    UIStackView *_controls;
+    UILabel *_expTitle;
+    UILabel *_artist;
+    UIView *_progressTrack;
+    UIView *_progressFill;
+    UIButton *_prevButton;
+    UIButton *_playButton;
+    UIButton *_nextButton;
+}
+
+- (BOOL)usesCustomExpandedLayout {
+    return YES;
+}
+
+- (void)buildExpandedMediaIfNeeded {
+    if (_bigArt != nil) return;
+    _bigArt = [[UIImageView alloc] init];
+    _bigArt.contentMode = UIViewContentModeScaleAspectFill;
+    _bigArt.clipsToBounds = YES;
+    _bigArt.layer.cornerRadius = 12.0;
+    _bigArt.layer.cornerCurve = kCACornerCurveContinuous;
+    _bigArt.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
+    [self addSubview:_bigArt];
+
+    _expTitle = [[UILabel alloc] init];
+    _expTitle.textColor = [UIColor whiteColor];
+    _expTitle.lineBreakMode = NSLineBreakByTruncatingTail;
+    [self addSubview:_expTitle];
+
+    _artist = [[UILabel alloc] init];
+    _artist.textColor = [UIColor colorWithWhite:0.65 alpha:1.0];
+    _artist.lineBreakMode = NSLineBreakByTruncatingTail;
+    [self addSubview:_artist];
+
+    _progressTrack = [[UIView alloc] init];
+    _progressTrack.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.2];
+    _progressTrack.layer.cornerRadius = 1.5;
+    _progressTrack.clipsToBounds = YES;
+    [self addSubview:_progressTrack];
+
+    _progressFill = [[UIView alloc] init];
+    _progressFill.backgroundColor = [UIColor whiteColor];
+    _progressFill.layer.cornerRadius = 1.5;
+    [_progressTrack addSubview:_progressFill];
+
+    _prevButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    _playButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    _nextButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    for (UIButton *b in @[_prevButton, _playButton, _nextButton]) {
+        b.tintColor = [UIColor whiteColor];
+        b.userInteractionEnabled = YES;
+        [self addSubview:b];
+    }
+    [_prevButton addTarget:self action:@selector(prevTapped) forControlEvents:UIControlEventTouchUpInside];
+    [_playButton addTarget:self action:@selector(playTapped) forControlEvents:UIControlEventTouchUpInside];
+    [_nextButton addTarget:self action:@selector(nextTapped) forControlEvents:UIControlEventTouchUpInside];
+}
+
+- (void)hiddenForExpanded:(BOOL)expanded {
+    _waveView.hidden = expanded || ![self showWave];
+    for (NSInteger tag = 901; tag <= 902; tag++) {
+        [self viewWithTag:tag].hidden = expanded;
+    }
+    if (_bigArt != nil) {
+        for (UIView *v in @[_bigArt, _expTitle, _artist, _progressTrack, _prevButton, _playButton, _nextButton]) {
+            v.hidden = !expanded;
+        }
+    }
+}
+
+- (void)setExpanded:(BOOL)expanded {
+    [super setExpanded:expanded];
+    if (expanded) {
+        [self stopWave];
+        [self buildExpandedMediaIfNeeded];
+    }
+    [self hiddenForExpanded:expanded];
+    [self setNeedsLayout];
+}
+
+- (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
+    [super configureWithActivity:activity];
+    if (self.expanded) {
+        [self buildExpandedMediaIfNeeded];
+        [self updateExpandedMedia:activity];
+        [self hiddenForExpanded:YES];
+    }
+    [self setNeedsLayout];
+}
+
+- (void)updateExpandedMedia:(AxsXiaoyuActivity *)a {
+    _bigArt.image = a.artwork;
+    _expTitle.text = a.title ?: a.text;
+    _artist.text = a.subtitle.length > 0 ? a.subtitle : @"";
+    CGFloat progress = (a.mediaDuration > 0) ? MIN(1.0, MAX(0.0, a.mediaElapsed / a.mediaDuration)) : 0.0;
+    CGRect pb = _progressTrack.bounds;
+    _progressFill.frame = CGRectMake(0.0, 0.0, pb.size.width * progress, pb.size.height);
+    UIImageSymbolConfiguration *bigCfg = [UIImageSymbolConfiguration configurationWithPointSize:24.0 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *smallCfg = [UIImageSymbolConfiguration configurationWithPointSize:17.0 weight:UIImageSymbolWeightSemibold];
+    [_prevButton setImage:[UIImage systemImageNamed:@"backward.fill" withConfiguration:smallCfg] forState:UIControlStateNormal];
+    [_playButton setImage:[UIImage systemImageNamed:(a.playing ? @"pause.fill" : @"play.fill") withConfiguration:bigCfg] forState:UIControlStateNormal];
+    [_nextButton setImage:[UIImage systemImageNamed:@"forward.fill" withConfiguration:smallCfg] forState:UIControlStateNormal];
 }
 
 - (void)layoutSubviews {
+    [super layoutSubviews];
     AxsXiaoyuActivity *a = self.activity;
-    if (!self.expanded && a != nil) {
-        // 紧凑：封面 → 波形 → 歌名（自绘，不走基类）。
-        [self layoutCompactMedia:a];
+    if (!self.expanded) {
+        if (a != nil) [self layoutCompactMedia:a];
         return;
     }
-    [super layoutSubviews];
-    if (self.expanded) [self layoutExpandedMedia:a];
+    [self buildExpandedMediaIfNeeded];
+    CGRect b = self.bounds;
+    CGFloat h = b.size.height, w = b.size.width;
+    if (h <= 0 || w <= 0) return;
+    CGFloat coverSide = MIN(88.0, h - 22.0);
+    CGFloat coverX = 18.0;
+    _bigArt.frame = CGRectMake(coverX, (h - coverSide) * 0.5, coverSide, coverSide);
+    CGFloat textX = coverX + coverSide + 14.0;
+    CGFloat rightPad = 20.0;
+    CGFloat textW = MAX(60.0, w - textX - rightPad);
+
+    UIFont *titleFont = [AxsXiaoyuContentView xy_fontWithSize:16.0 weight:UIFontWeightSemibold];
+    UIFont *artistFont = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightRegular];
+    _expTitle.font = titleFont;
+    _artist.font = artistFont;
+    _expTitle.frame = CGRectMake(textX, 16.0, textW, 22.0);
+    _artist.frame = CGRectMake(textX, 39.0, textW, 17.0);
+    _progressTrack.frame = CGRectMake(textX, 62.0, textW, 3.0);
+    _progressFill.frame = CGRectMake(0.0, 0.0, _progressTrack.bounds.size.width * ((a.mediaDuration > 0) ? MIN(1.0, MAX(0.0, a.mediaElapsed / a.mediaDuration)) : 0.0), 3.0);
+
+    // 上一首 / 播放 / 下一首：横向居中排在文字区下方。
+    CGFloat midX = textX + textW * 0.5;
+    CGFloat centerY = 88.0;
+    _playButton.frame = CGRectMake(midX - 22.0, centerY - 22.0, 44.0, 44.0);
+    _prevButton.frame = CGRectMake(_playButton.frame.origin.x - 22.0 - 42.0, centerY - 19.0, 38.0, 38.0);
+    _nextButton.frame = CGRectMake(CGRectGetMaxX(_playButton.frame) + 22.0, centerY - 19.0, 38.0, 38.0);
+    [self updateExpandedMedia:a];
+}
+
+- (void)prevTapped {
+    AxsXiaoyuActivity *a = self.activity;
+    if (a.previousAction) a.previousAction();
+}
+
+- (void)playTapped {
+    AxsXiaoyuActivity *a = self.activity;
+    if (a.primaryAction) a.primaryAction();
+}
+
+- (void)nextTapped {
+    AxsXiaoyuActivity *a = self.activity;
+    if (a.nextAction) a.nextAction();
 }
 
 - (void)layoutCompactMedia:(AxsXiaoyuActivity *)a {
+    [self hiddenForExpanded:NO];
     CGRect b = self.bounds;
     CGFloat h = b.size.height, x = 14.0;
     CGFloat side = MIN(h - 8.0, 22.0);
@@ -80,80 +216,13 @@
     BOOL titleOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"mediaTitle" defaultValue:YES];
     label.text = titleOn ? a.title : nil;
     CGFloat maxW = CGRectGetMaxX(b) - 14.0 - x;
-    CGSize ts = [a.title sizeWithAttributes:@{NSFontAttributeName: label.font}];
+    CGSize ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     if (ts.width > maxW && [AxsXiaoyuContentView xy_shrinkText]) {
-        label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * MAX(0.7, maxW / ts.width)];
+        label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * MAX(0.7, maxW / MAX(1.0, ts.width))];
+        ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     }
     label.frame = CGRectMake(x, (h - ts.height) * 0.5, MIN(maxW, ts.width + 1.0), ts.height + 1.0);
     [self startWave];
-}
-
-- (void)layoutExpandedMedia:(AxsXiaoyuActivity *)a {
-    if (_bigArt == nil) [self buildExpandedMedia];
-    _bigArt.image = a.artwork;
-    _artist.text = a.subtitle.length > 0 ? a.subtitle : @"";
-    _progress.progress = (a.mediaDuration > 0) ? MIN(1.0, a.mediaElapsed / a.mediaDuration) : 0.0;
-    for (UIView *v in _controls.arrangedSubviews) [v removeFromSuperview];
-    void (^prev)(void) = ^{ if (a.previousAction) a.previousAction(); };
-    void (^play)(void) = ^{ if (a.primaryAction) a.primaryAction(); };
-    void (^next)(void) = ^{ if (a.nextAction) a.nextAction(); };
-    [self addControl:@"backward.fill" action:prev big:NO];
-    [self addControl:(a.playing ? @"pause.fill" : @"play.fill") action:play big:YES];
-    [self addControl:@"forward.fill" action:next big:NO];
-}
-
-- (void)buildExpandedMedia {
-    _bigArt = [[UIImageView alloc] init];
-    _bigArt.contentMode = UIViewContentModeScaleAspectFill;
-    _bigArt.clipsToBounds = YES;
-    _bigArt.layer.cornerRadius = 12.0;
-    _bigArt.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_bigArt];
-    _artist = [[UILabel alloc] init];
-    _artist.textColor = [UIColor colorWithWhite:0.65 alpha:1.0];
-    _artist.font = [AxsXiaoyuContentView xy_fontWithSize:13.0 weight:UIFontWeightRegular];
-    _artist.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_artist];
-    _progress = [[UIProgressView alloc] init];
-    _progress.progressTintColor = [UIColor whiteColor];
-    _progress.trackTintColor = [UIColor colorWithWhite:1.0 alpha:0.2];
-    _progress.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_progress];
-    _controls = [[UIStackView alloc] init];
-    _controls.axis = UILayoutConstraintAxisHorizontal;
-    _controls.spacing = 28.0;
-    _controls.alignment = UIStackViewAlignmentCenter;
-    _controls.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_controls];
-    [NSLayoutConstraint activateConstraints:@[
-        [_bigArt.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:18.0],
-        [_bigArt.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        [_bigArt.widthAnchor constraintEqualToConstant:82.0],
-        [_bigArt.heightAnchor constraintEqualToConstant:82.0],
-        [_artist.leadingAnchor constraintEqualToAnchor:_bigArt.trailingAnchor constant:16.0],
-        [_artist.topAnchor constraintEqualToAnchor:self.topAnchor constant:30.0],
-        [_progress.leadingAnchor constraintEqualToAnchor:_bigArt.trailingAnchor constant:16.0],
-        [_progress.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-18.0],
-        [_progress.topAnchor constraintEqualToAnchor:_artist.bottomAnchor constant:14.0],
-        [_controls.centerXAnchor constraintEqualToAnchor:self.centerXAnchor constant:40.0],
-        [_controls.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-14.0],
-    ]];
-}
-
-- (void)addControl:(NSString *)symbol action:(void (^)(void))action big:(BOOL)big {
-    UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:(big ? 24.0 : 16.0) weight:UIImageSymbolWeightSemibold];
-    [b setImage:[UIImage systemImageNamed:symbol withConfiguration:cfg] forState:UIControlStateNormal];
-    [b setTintColor:[UIColor whiteColor]];
-    b.translatesAutoresizingMaskIntoConstraints = NO;
-    [b addTarget:self action:@selector(controlTapped:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(b, "action", [action copy], OBJC_ASSOCIATION_COPY_NONATOMIC);
-    [_controls addArrangedSubview:b];
-}
-
-- (void)controlTapped:(UIButton *)sender {
-    void (^action)(void) = objc_getAssociatedObject(sender, "action");
-    if (action) action();
 }
 
 - (BOOL)showWave {
@@ -165,9 +234,14 @@
 }
 
 - (void)startWave {
-    if (_link != nil || _waveView.hidden) return;
+    if (_link != nil || _waveView == nil || _waveView.hidden || self.expanded) return;
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(waveTick:)];
     [_link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+}
+
+- (void)stopWave {
+    [_link invalidate];
+    _link = nil;
 }
 
 - (void)waveTick:(CADisplayLink *)link {
