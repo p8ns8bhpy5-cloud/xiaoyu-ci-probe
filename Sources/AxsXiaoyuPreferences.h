@@ -3,15 +3,18 @@
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import "AxsXiaoyuPaths.h"
+#import "AxsXiaoyuDefaults.h"
 
 static NSString * const AxsXiaoyuPreferencesDomain = @"com.axs.xiaoyu";
-static NSString * const AxsXiaoyuPreferencesChanged = @"com.axs.xiaoyu.preferences-changed";
+static NSString * const AxsXiaoyuPreferencesChanged = @"com.axs.xiaoyu/prefs";
 
 static inline NSDictionary *axs_xiaoyu_readPreferences(void) {
     NSString *path = axs_xiaoyu_preferencesPath();
     NSDictionary *values = path.length > 0 ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
     if ([values isKindOfClass:[NSDictionary class]]) {
-        return values;
+        NSMutableDictionary *merged = [AXS_XIAOYU_DEFAULTS mutableCopy];
+        [merged addEntriesFromDictionary:values];
+        return merged;
     }
     // Compatibility fallback, not a second writable file location.
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:AxsXiaoyuPreferencesDomain];

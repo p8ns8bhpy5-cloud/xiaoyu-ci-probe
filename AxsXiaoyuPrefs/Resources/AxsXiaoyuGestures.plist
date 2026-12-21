@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>footerText</key>
+			<string>Tap it to peek</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>The empty notch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Tap for notch peek</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>notchPeek</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>dsSymbol</key>
+			<string>hand.point.up.left.fill</string>
+			<key>detail</key>
+			<string>AxsXiaoyuHoldGestureController</string>
+			<key>dsColor</key>
+			<string>#FF9F0A</string>
+			<key>id</key>
+			<string>holdGesture</string>
+			<key>label</key>
+			<string>Hold gesture</string>
+		</dict>
+		<dict>
+			<key>footerText</key>
+			<string>Swipe up to close it</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>The notch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Tap waveform to play/pause</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>tapWaveform</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Swipe up to dismiss</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>swipeUpDismiss</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>footerText</key>
+			<string>Opens the app it came from</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Tap the open notch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Calls: open the call</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>tapCallOpensApp</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Music: open the app</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>tapMediaOpensApp</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>footerText</key>
+			<string>How long it stays open</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Expanded notch</string>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Auto-collapse delay</string>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+		</dict>
+		<dict>
+			<key>showValue</key>
+			<true/>
+			<key>min</key>
+			<real>0.5</real>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>autoCollapseDelay</string>
+			<key>max</key>
+			<real>120.0</real>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+			<key>default</key>
+			<real>5.0</real>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Gestures &amp; shortcuts</string>
+</dict>
+</plist>

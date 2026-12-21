@@ -62,6 +62,26 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) BOOL clockCountsDown;
 @property (nonatomic, assign) NSTimeInterval clockTotalDuration;
 
+// 电平填充（音量 / 亮度 0..1）与文案（如 "Volume 40%"）；铃声/系统音量区分。
+@property (nonatomic, assign) CGFloat level;
+@property (nonatomic, copy, nullable) NSString *levelLabel;
+@property (nonatomic, assign) BOOL levelIsRinger;
+
+// 截图 / 通话头像 / 实时活动宿主名。
+@property (nonatomic, strong, nullable) UIImage *screenshot;
+@property (nonatomic, strong, nullable) UIImage *avatar;
+@property (nonatomic, copy, nullable) NSString *hostName;
+
+// 展开态按钮：@{title, symbol, action(block)}；弹窗按钮与首选索引。
+@property (nonatomic, copy, nullable) NSArray<NSDictionary *> *buttons;
+@property (nonatomic, copy, nullable) NSArray<NSString *> *alertButtons;
+@property (nonatomic, assign) NSInteger alertPreferredIndex;
+@property (nonatomic, copy, nullable) void (^alertChoice)(NSInteger index);
+
+// 手电筒光模式（0 手电 / 1 琥珀 / 2 其他）。
+@property (nonatomic, assign) NSInteger lightMode;
+@property (nonatomic, copy, nullable) void (^lightModeAction)(NSInteger mode);
+
 // 电池卡（电量 0..1，是否充电；图标按电量自绘内嵌电量电池）
 @property (nonatomic, assign) CGFloat batteryPercent;
 @property (nonatomic, assign) BOOL batteryCharging;

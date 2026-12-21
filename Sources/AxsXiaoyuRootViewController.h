@@ -4,12 +4,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class AxsXiaoyuView;
+@class AxsXiaoyuIslandView;
 
-/// 窗口根控制器：持有胶囊视图，背景透明。
+/// 岛承载控制器（对应样本 DSIslandRootViewController）：透明、可在锁屏显示、支持横屏。
 @interface AxsXiaoyuRootViewController : UIViewController
 
-- (instancetype)initWithIsland:(AxsXiaoyuView *)island;
+- (instancetype)initWithIsland:(AxsXiaoyuIslandView *)island;
 
 @end
 

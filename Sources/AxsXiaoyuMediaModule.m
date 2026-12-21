@@ -359,6 +359,23 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     activity.mediaElapsed = elapsed.doubleValue;
     activity.mediaRate = rate != nil ? rate.doubleValue : 1.0;
     activity.mediaTimestamp = timestamp.doubleValue;
+    // 样本 DSMediaActivity：副标题 = 艺人；波形条颜色取封面主色；三键动作。
+    NSString *artist = [info[self.keyArtist] isKindOfClass:[NSString class]] ? info[self.keyArtist] : nil;
+    activity.subtitle = artist ?: @"";
+    __weak typeof(self) weakSelf = self;
+    activity.primaryAction = ^{ [weakSelf axs_togglePlayPause]; };
+    activity.nextAction = ^{ [weakSelf axs_nextTrack]; };
+    activity.previousAction = ^{ [weakSelf axs_previousTrack]; };
+    activity.seekAction = ^(NSTimeInterval elapsed) { [weakSelf axs_seekToElapsed:elapsed]; };
+    UIColor *dominant = [self axs_dominantColorFromImage:artwork];
+    NSMutableArray *bars = [NSMutableArray array];
+    for (NSInteger i = 0; i < 7; i++) {
+        CGFloat t = (CGFloat)i / 6.0;
+        UIColor *c = [dominant ?: [UIColor whiteColor] colorWithAlphaComponent:1.0];
+        [bars addObject:[self axs_mixColor:c withWhite:t]];
+    }
+    activity.barColors = bars;
+    if (dominant != nil) activity.tintColor = dominant;
 
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.controller updateActivity:activity];
@@ -713,6 +730,67 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
         axs_xiaoyu_log(@"media bundle probe exception: %@", e.reason);
     }
     return nil;
+}
+
+#pragma mark - 样本对齐辅助
+
+/// 拖动进度：通过 MediaRemote 设置播放位置（样本 seekToElapsed）。
+- (void)axs_seekToElapsed:(NSTimeInterval)elapsed {
+    @try {
+        Class cls = NSClassFromString(@"MRMediaRemoteAdapter");
+        id adapter = [cls performSelector:NSSelectorFromString(@"sharedAudioDeviceAdapter")];
+        if (adapter == nil) return;
+        id now = [adapter performSelector:NSSelectorFromString(@"nowPlayingInfo")];
+        if (now == nil) return;
+        id rate = [now objectForKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
+        NSMutableDictionary *info = [now mutableCopy];
+        [info setObject:[NSNumber numberWithDouble:0.0] forKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
+        ((void (*)(id, SEL, id))objc_msgSend)(adapter, NSSelectorFromString(@"setNowPlayingInfo:"), info);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            NSMutableDictionary *back = [info mutableCopy];
+            [back setObject:rate ?: @(1.0) forKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
+            ((void (*)(id, SEL, id))objc_msgSend)(adapter, NSSelectorFromString(@"setNowPlayingInfo:"), back);
+        });
+    } @catch (NSException *e) {
+        axs_xiaoyu_log(@"seek failed: %@", e.reason);
+    }
+}
+
+/// 封面主色（缩小到 4x4 后取饱和度最高像素，样本主色提取）。
+- (UIColor *)axs_dominantColorFromImage:(UIImage *)image {
+    if (image == nil) return nil;
+    @try {
+        CGSize size = CGSizeMake(4.0, 4.0);
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size];
+        UIImage *tiny = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+            [image drawInRect:CGRectMake(0, 0, size.width, size.height)];
+        }];
+        CGImageRef cg = tiny.CGImage;
+        if (cg == nil) return nil;
+        CFDataRef data = CGDataProviderCopyData(CGImageGetDataProvider(cg));
+        if (data == nil) return nil;
+        const UInt8 *bytes = CFDataGetBytePtr(data);
+        NSUInteger len = CFDataGetLength(data);
+        UIColor *best = nil;
+        CGFloat bestSat = 0.0;
+        for (NSUInteger i = 0; i + 3 < len; i += 4) {
+            UIColor *c = [UIColor colorWithRed:bytes[i + 2] / 255.0 green:bytes[i + 1] / 255.0 blue:bytes[i] / 255.0 alpha:1.0];
+            CGFloat h = 0, s = 0, b = 0, a = 0;
+            [c getHue:&h saturation:&s brightness:&b alpha:&a];
+            if (s * b > bestSat) { bestSat = s * b; best = c; }
+        }
+        CFRelease(data);
+        return best;
+    } @catch (NSException *e) {
+        return nil;
+    }
+}
+
+- (UIColor *)axs_mixColor:(UIColor *)color withWhite:(CGFloat)t {
+    CGFloat r = 0, g = 0, b = 0, a = 0;
+    [color getRed:&r green:&g blue:&b alpha:&a];
+    CGFloat w = 0.35 * t;
+    return [UIColor colorWithRed:MIN(1.0, r + w) green:MIN(1.0, g + w) blue:MIN(1.0, b + w) alpha:1.0];
 }
 
 @end

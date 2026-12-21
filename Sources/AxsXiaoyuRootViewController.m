@@ -1,13 +1,13 @@
 #import "AxsXiaoyuRootViewController.h"
-#import "AxsXiaoyuView.h"
+#import "AxsXiaoyuIslandView.h"
 
 @interface AxsXiaoyuRootViewController ()
-@property (nonatomic, strong) AxsXiaoyuView *island;
+@property (nonatomic, strong) AxsXiaoyuIslandView *island;
 @end
 
 @implementation AxsXiaoyuRootViewController
 
-- (instancetype)initWithIsland:(AxsXiaoyuView *)island {
+- (instancetype)initWithIsland:(AxsXiaoyuIslandView *)island {
     self = [super initWithNibName:nil bundle:nil];
     if (self) {
         _island = island;
@@ -21,6 +21,19 @@
     if (self.island != nil && self.island.superview == nil) {
         [self.view addSubview:self.island];
     }
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    self.island.frame = self.view.bounds;
+}
+
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    return UIInterfaceOrientationMaskAllButUpsideDown;
+}
+
+- (BOOL)_canShowWhileLocked {
+    return YES;
 }
 
 @end

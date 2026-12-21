@@ -4,16 +4,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class AxsXiaoyuView;
+@class AxsXiaoyuIslandView;
 
-/// 透明穿透浮层窗：不抢键盘/焦点，hitTest 只在胶囊/卡片区域命中，其余穿透到下层。
+/// 透明穿透浮层窗（对应样本 DSIslandWindow）：不抢键盘焦点，命中交由岛视图判定，其余穿透。
 @interface AxsXiaoyuWindow : UIWindow
 
 + (nullable UIWindowScene *)axs_xiaoyu_pickScene;
-/// 胶囊本体视图（命中判定依据）。
-@property (nonatomic, strong, nullable) AxsXiaoyuView *island;
-
-/// 点在胶囊/卡片之外的回调（用于收起展开态）。
+@property (nonatomic, strong, nullable) AxsXiaoyuIslandView *island;
 @property (nonatomic, copy, nullable) void (^outsideTouchHandler)(void);
 
 @end

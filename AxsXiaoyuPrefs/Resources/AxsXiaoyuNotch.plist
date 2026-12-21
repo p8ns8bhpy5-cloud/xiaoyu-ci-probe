@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>footerText</key>
+			<string>Match it to your real notch</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Calibration</string>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Width offset (pt)</string>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+		</dict>
+		<dict>
+			<key>showValue</key>
+			<true/>
+			<key>min</key>
+			<real>-250.0</real>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>notchWidthOffset</string>
+			<key>max</key>
+			<real>250.0</real>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+			<key>default</key>
+			<real>0.0</real>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Height offset (pt)</string>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+		</dict>
+		<dict>
+			<key>showValue</key>
+			<true/>
+			<key>min</key>
+			<real>-100.0</real>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>notchHeightOffset</string>
+			<key>max</key>
+			<real>100.0</real>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+			<key>default</key>
+			<real>0.0</real>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Corner roundness</string>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+		</dict>
+		<dict>
+			<key>showValue</key>
+			<true/>
+			<key>min</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>notchRoundness</string>
+			<key>max</key>
+			<real>1.2</real>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+			<key>default</key>
+			<real>1.0</real>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Flash calibration outline</string>
+			<key>action</key>
+			<string>calibrate</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Reset calibration</string>
+			<key>action</key>
+			<string>resetCalibration</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+		</dict>
+		<dict>
+			<key>footerText</key>
+			<string>Keeps it on screen</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Virtual notch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Virtual notch</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>virtualNotch</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Show when idle</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>virtualNotchIdle</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
+			<key>footerText</key>
+			<string>Landscape and reset</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Landscape &amp; reset</string>
+		</dict>
+		<dict>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Normal Landscape</string>
+				<string>Actual Landscape</string>
+			</array>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>landscapeStyle</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+			<key>default</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>label</key>
+			<string>Reset all settings</string>
+			<key>action</key>
+			<string>resetAllSettings</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Notch &amp; calibration</string>
+</dict>
+</plist>

@@ -1,6 +1,7 @@
 #pragma once
 
-#import <Preferences/PSListController.h>
+#import "AxsXiaoyuPageController.h"
 
-@interface AxsXiaoyuRootListController : PSListController
+/// 根设置页（对应样本 DSRootListController）。
+@interface AxsXiaoyuRootListController : AxsXiaoyuPageController
 @end
