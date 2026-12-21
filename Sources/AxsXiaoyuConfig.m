@@ -56,6 +56,16 @@ static void axs_xiaoyu_preferencesDidChange(CFNotificationCenterRef center, void
     return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;
 }
 
+- (BOOL)axs_xiaoyu_boolForKey:(NSString *)key defaultValue:(BOOL)defaultValue {
+    id value = [self axs_xiaoyu_valueForKey:key defaultValue:@(defaultValue)];
+    return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : defaultValue;
+}
+
+- (double)axs_xiaoyu_doubleForKey:(NSString *)key defaultValue:(double)defaultValue {
+    id value = [self axs_xiaoyu_valueForKey:key defaultValue:@(defaultValue)];
+    return [value isKindOfClass:[NSNumber class]] ? [value doubleValue] : defaultValue;
+}
+
 - (void)dealloc {
     CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                             (__bridge const void *)self);

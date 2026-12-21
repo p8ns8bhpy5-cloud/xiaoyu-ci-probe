@@ -9,7 +9,7 @@
 - (void)axs_xiaoyu_setSliderValue:(double)value specifier:(PSSpecifier *)specifier;
 @end
 
-@interface AxsXiaoyuSliderCell : PSTableCell
+@interface AxsXiaoyuSliderCell : PSTableCell <UITextFieldDelegate>
 @property (nonatomic, weak) id<AxsXiaoyuSliderCellHandler> handler;
 - (void)axs_xiaoyu_reloadState;
 @end

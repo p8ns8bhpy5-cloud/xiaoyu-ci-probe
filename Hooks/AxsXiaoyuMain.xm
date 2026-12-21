@@ -1,8 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "AxsXiaoyuConfig.h"
-#import "AxsXiaoyuPrivate.h"
+#import "AxsXiaoyuController.h"
+#import "AxsXiaoyuLog.h"
 
-// This sample matches the default SpringBoard filter. Replace both together.
 %hook SpringBoard
 
 - (void)applicationDidFinishLaunching:(id)application {
@@ -10,14 +10,22 @@
     if (![[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_isEnabled]) {
         return;
     }
-    // Add the plugin's launch behavior here.
+    // 延迟到主线程启动，确保 SB 类与场景就绪；控制器内部再做一次主线程派发。
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        @try {
+            [[AxsXiaoyuController sharedController] start];
+        } @catch (NSException *e) {
+            axs_xiaoyu_log(@"controller start exception: %@", e.reason);
+        }
+    });
 }
 
 %end
 
 %ctor {
     @autoreleasepool {
-        // Readers load a snapshot; they never write default preferences.
+        // 读者加载快照，从不写默认偏好。
         [AxsXiaoyuConfig axs_xiaoyu_shared];
     }
 }
