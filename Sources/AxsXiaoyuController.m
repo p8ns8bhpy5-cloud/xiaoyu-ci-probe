@@ -42,6 +42,7 @@
 @property (nonatomic, assign) AxsXiaoyuLayout layout;
 @property (nonatomic, strong) UIImpactFeedbackGenerator *hapticGenerator;
 @property (nonatomic, assign) BOOL captureHidden;
+@property (nonatomic, assign) BOOL started;
 @end
 
 @implementation AxsXiaoyuController {
@@ -100,6 +101,7 @@
         dispatch_async(dispatch_get_main_queue(), ^{ [self start]; });
         return;
     }
+    if (self.started) return;
     @try {
         if (!self.interfaceBuilt) {
             // 样本实证（install 0x24b9c-0x24bc8）：取不到 scene 时每 0.5s 重试，最多 20 次。
@@ -119,8 +121,12 @@
             @try { [module start]; }
             @catch (NSException *e) { axs_xiaoyu_log(@"module start exception: %@ %@", module.class, e.reason); }
         }
+        self.started = YES;
         [self reloadLayout];
         [self render];
+        axs_xiaoyu_log(@"controller start done: enabled=%d acts=%lu",
+                       [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_isEnabled] ? 1 : 0,
+                       (unsigned long)[self activities].count);
     } @catch (NSException *e) {
         axs_xiaoyu_log(@"controller start exception: %@", e.reason);
     }

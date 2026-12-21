@@ -9,17 +9,28 @@ static NSString * const AxsXiaoyuPreferencesDomain = @"com.axs.xiaoyu";
 static NSString * const AxsXiaoyuPreferencesChanged = @"com.axs.xiaoyu/prefs";
 
 static inline NSDictionary *axs_xiaoyu_readPreferences(void) {
+    // 1) 先铺满全部样本默认值（enabled 默认 YES 等），保证首装未改过任何开关时也按默认值工作。
+    NSMutableDictionary *merged = [AXS_XIAOYU_DEFAULTS mutableCopy];
+    // 2) 再叠加落盘文件（偏好面板写的 com.axs.xiaoyu.plist）。
     NSString *path = axs_xiaoyu_preferencesPath();
-    NSDictionary *values = path.length > 0 ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
-    if ([values isKindOfClass:[NSDictionary class]]) {
-        NSMutableDictionary *merged = [AXS_XIAOYU_DEFAULTS mutableCopy];
-        [merged addEntriesFromDictionary:values];
-        return merged;
+    NSDictionary *fileValues = path.length > 0 ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+    if ([fileValues isKindOfClass:[NSDictionary class]]) {
+        [merged addEntriesFromDictionary:fileValues];
     }
-    // Compatibility fallback, not a second writable file location.
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:AxsXiaoyuPreferencesDomain];
-    [defaults synchronize];
-    return [defaults persistentDomainForName:AxsXiaoyuPreferencesDomain] ?: @{};
+    // 3) 最后叠加 cfprefsd 当前值（设置面板刚拨动的开关可能尚未刷盘，这里读到的才是最新值）。
+    CFStringRef domain = CFSTR("com.axs.xiaoyu");
+    CFArrayRef keys = CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+    if (keys != NULL) {
+        CFDictionaryRef values = CFPreferencesCopyMultiple(keys, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+        if (values != NULL) {
+            if ([((__bridge NSDictionary *)values) isKindOfClass:[NSDictionary class]]) {
+                [merged addEntriesFromDictionary:(__bridge NSDictionary *)values];
+            }
+            CFRelease(values);
+        }
+        CFRelease(keys);
+    }
+    return merged;
 }
 
 // The PreferenceBundle is the only caller allowed to write.
