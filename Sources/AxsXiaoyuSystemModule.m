@@ -26,6 +26,7 @@ static NSString *const kAxsXySysPrefix = @"axs.sys.";
 - (void)axs_probeScreenshotClasses;
 - (void)axs_probeBiometricResource;
 - (void)axs_registerBiometricObserver;
+- (void)axs_publishLockScreenUnlockActivity;
 - (void)axs_publishRingerSnapshot;
 - (void)axs_publishVolumeActivityWithLevel:(float)level;
 - (void)axs_publishBatteryActivityWithTitle:(NSString *)title
@@ -1328,6 +1329,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleBiometricEvent:(unsigned long long)event {
+    // Face ID 匹配成功：在锁屏（尚未上滑进桌面）就持续显示解锁岛，直到真正解锁后由解锁事件替换为短暂卡片。
+    if (event == 4) [self axs_publishLockScreenUnlockActivity];
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
     if (![self axs_sysEnabled:@"expBiometrics"]) {
         g_bioOngoing = NO;
@@ -1373,6 +1376,21 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         [self.controller removeActivityWithIdentifier:ident];
         axs_xiaoyu_log(@"bio: ended, removed activity");
     }
+}
+
+// 锁屏解锁成功（Face ID 匹配成功、未上滑进桌面）持续显示的解锁岛；identifier 与解锁事件一致（axs.x.unlock）。
+- (void)axs_publishLockScreenUnlockActivity {
+    if (![[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES]) return;
+    AxsXiaoyuActivity *a = [[AxsXiaoyuActivity alloc] init];
+    a.identifier = @"axs.x.unlock";
+    a.kind = AxsXiaoyuActivityKindCompact;
+    a.icon = [UIImage systemImageNamed:@"lock.open.fill"];
+    a.text = @"已解锁";
+    a.priority = 10;
+    a.staysUntilDismissed = YES;
+    a.duration = 0;
+    [self.controller updateActivity:a];
+    axs_xiaoyu_log(@"unlock: lock-screen success card published (stays until swipe unlock)");
 }
 
 // 面容状态上岛：state=0 检测/匹配中（faceid 图标 + “面容识别”），state=1 认证成功（对勾 + 绿 + 脉冲）。

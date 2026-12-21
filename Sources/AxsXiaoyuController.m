@@ -38,6 +38,8 @@
 @property (nonatomic, assign) BOOL userInteracting;
 @property (nonatomic, strong) NSTimer *collapseTimer;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSTimer *> *transientTimers;
+@property (nonatomic, assign) BOOL previewing;
+@property (nonatomic, strong) NSTimer *previewTimer;
 @property (nonatomic, strong) NSString *frontmostBundle;
 @property (nonatomic, assign) AxsXiaoyuLayout layout;
 @property (nonatomic, strong) UIImpactFeedbackGenerator *hapticGenerator;
@@ -228,10 +230,38 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     // 先同步刷新一次快照，避免本回调与 Config 异步 reload 竞态导致仍按旧值布局。
     @try { [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_reload]; } @catch (NSException *e) {}
     [self reloadLayout];
+    AxsXiaoyuConfig *cfg = [AxsXiaoyuConfig axs_xiaoyu_shared];
+    axs_xiaoyu_log(@"prefs changed: enabled=%d style=%ld sides=%.1f chin=%.1f margin=%.1f wOff=%.1f hOff=%.1f round=%.2f notchRound=%.2f",
+        [cfg axs_xiaoyu_isEnabled] ? 1 : 0,
+        (long)[cfg axs_xiaoyu_doubleForKey:@"compactStyle" defaultValue:2.0],
+        [cfg axs_xiaoyu_doubleForKey:@"sidesWidth" defaultValue:46.0],
+        [cfg axs_xiaoyu_doubleForKey:@"chinHeight" defaultValue:30.0],
+        [cfg axs_xiaoyu_doubleForKey:@"expandedMargin" defaultValue:8.0],
+        [cfg axs_xiaoyu_doubleForKey:@"notchWidthOffset" defaultValue:0.0],
+        [cfg axs_xiaoyu_doubleForKey:@"notchHeightOffset" defaultValue:0.0],
+        [cfg axs_xiaoyu_doubleForKey:@"roundness" defaultValue:1.0],
+        [cfg axs_xiaoyu_doubleForKey:@"notchRoundness" defaultValue:1.0]);
     for (AxsXiaoyuModule *m in self.modules) {
         @try { [m prefsDidChange]; } @catch (NSException *e) {}
     }
     [self render];
+    // 没有活动时也短暂显示当前尺寸的岛，方便在设置里拖滑杆时即时看到大小变化。
+    [self previewLayoutIfIdle];
+}
+
+- (void)previewLayoutIfIdle {
+    if (![[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_isEnabled]) return;
+    if ([self visibleActivities].count > 0) return;
+    self.previewing = YES;
+    [self render];
+    [self.previewTimer invalidate];
+    __weak typeof(self) weakSelf = self;
+    self.previewTimer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:NO block:^(NSTimer *t) {
+        typeof(weakSelf) strongSelf = weakSelf;
+        if (strongSelf == nil) return;
+        strongSelf.previewing = NO;
+        [strongSelf render];
+    }];
 }
 
 #pragma mark - 状态
@@ -401,7 +431,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     BOOL hideIntoNotch = [config axs_xiaoyu_boolForKey:@"hideIntoNotch" defaultValue:NO];
     BOOL idleNotch = (virtualNotch && virtualIdle) || hideIntoNotch;
     if (!enabled || self.captureHidden || acts.count == 0) {
-        if (!enabled || self.captureHidden || !idleNotch) {
+        if (!enabled || self.captureHidden || !(idleNotch || self.previewing)) {
             self.window.hidden = YES;
             [self.island setBodyVisible:NO];
             [self stopCollapseTimer];
@@ -425,10 +455,16 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     } else if (activity != nil) {
         [self renderCompact:activity animated:NO];
     } else {
-        // 空闲：虚拟刘海（wantsIdleNotch）或隐藏进刘海（hideIntoNotch）。
+        // 空闲：虚拟刘海（wantsIdleNotch）/隐藏进刘海（hideIntoNotch）或设置变更预览。
         [self.island setShowsIdleNotch:YES];
-        [self.island setBodySize:CGSizeMake(self.layout.notchWidth, self.layout.notchHeight)
-                          radius:self.layout.notchRadius animated:NO completion:nil];
+        CGSize idleSize = CGSizeMake(self.layout.notchWidth, self.layout.notchHeight);
+        CGFloat idleRadius = self.layout.notchRadius;
+        if (self.previewing && !idleNotch) {
+            AxsXiaoyuSize cs = AxsXiaoyuCompactBodySize(self.layout);
+            idleSize = CGSizeMake(cs.width, cs.height);
+            idleRadius = AxsXiaoyuCompactCornerRadius(self.layout);
+        }
+        [self.island setBodySize:idleSize radius:idleRadius animated:NO completion:nil];
         [self.island setBodyVisible:YES];
         [self.island presentContentView:nil];
     }

@@ -557,7 +557,11 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 
 - (void)axs_lockStateChanged {
     BOOL locked = [self axs_isLocked];
-    if (locked) return;
+    if (locked) {
+        // 重新锁屏：清掉锁屏解锁卡，避免下次点亮锁屏还残留。
+        [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
+        return;
+    }
     if ([self axs_on:@"unlock"]) {
         AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"已解锁"];
         a.duration = 1.5;

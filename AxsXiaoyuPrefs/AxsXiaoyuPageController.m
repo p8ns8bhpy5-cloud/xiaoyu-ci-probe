@@ -52,6 +52,15 @@ static NSString *const kAxsXiaoyuPrefsChanged = @"com.axs.xiaoyu/prefs";
     return [base imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
+// 所有控件（含滑杆/分段）写入后统一同步 cfprefsd 并补发通知，保证 SpringBoard 立即重载尺寸等参数。
+- (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
+    [super setPreferenceValue:value specifier:specifier];
+    NSString *domain = [specifier propertyForKey:@"defaults"];
+    if (domain.length > 0) CFPreferencesAppSynchronize((__bridge CFStringRef)domain);
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                        (__bridge CFStringRef)kAxsXiaoyuPrefsChanged, NULL, NULL, true);
+}
+
 #pragma mark - 位掩码开关（edgeStyle / dsBit）
 
 - (id)edgeBit:(PSSpecifier *)specifier {

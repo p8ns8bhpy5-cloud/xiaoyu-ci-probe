@@ -133,6 +133,9 @@
     for (UIView *v in @[_iconView, _textLabel, _leadingLabel, _levelFill, _artworkView]) {
         v.hidden = expanded;
     }
+    for (NSInteger tag = 920; tag <= 923; tag++) {
+        [self viewWithTag:tag].hidden = expanded;
+    }
     if (expanded && !custom) {
         [self renderExpanded];
     }
@@ -195,27 +198,63 @@
     AxsXiaoyuActivity *a = self.activity;
     CGRect bounds = self.bounds;
     CGFloat h = bounds.size.height;
-    if (h <= 0) return;
+    if (h <= 0 || a == nil) return;
+
+    NSString *ident = a.identifier ?: @"";
+    // 音量卡：扬声器图标 + 圆角轨道 + 白色填充条 + 百分比（原生音量条样式）。
+    BOOL isVolume = [ident rangeOfString:@"volume"].location != NSNotFound ||
+                    (a.icon == nil && a.text == nil && a.title.length == 0 && a.ringProgress > 0.0001);
+    if (isVolume) {
+        for (UIView *v in @[_iconView, _artworkView, _textLabel, _leadingLabel, _levelFill]) v.hidden = YES;
+        [self layoutVolumeWithLevel:MIN(1.0, MAX(0.0, a.ringProgress)) bounds:bounds];
+        _marqueeNeeded = NO;
+        _textLabel.transform = CGAffineTransformIdentity;
+        return;
+    }
+    for (NSInteger tag = 920; tag <= 923; tag++) [self viewWithTag:tag].hidden = YES;
 
     BOOL hasArtwork = (a.artwork != nil);
     CGFloat iconSide = hasArtwork ? MIN(h - 10.0, 22.0) : MIN(h - 8.0, 17.0);
     CGFloat pad = 14.0;
     CGFloat x = pad;
+    UIImage *resolvedIcon = a.icon;
+    UIColor *resolvedTint = a.tintColor ?: [UIColor whiteColor];
+    NSInteger tintTag = 0;
+    // 静音 / 铃声：无 icon 时按静音态自绘铃铛（静音红标）。
+    if (resolvedIcon == nil && ([ident rangeOfString:@"ringer"].location != NSNotFound || a.mutedOn)) {
+        resolvedIcon = [UIImage systemImageNamed:(a.mutedOn ? @"bell.slash.fill" : @"bell.fill")];
+        if (a.mutedOn) { resolvedTint = [UIColor systemRedColor]; tintTag = 1; }
+    }
+    // 电池卡：无 icon 时按电量选电池符号，充电叠加闪电色。
+    if (resolvedIcon == nil && ([ident rangeOfString:@"battery"].location != NSNotFound || a.batteryPercent > 0.0001)) {
+        CGFloat p = MAX(0.0, MIN(1.0, a.batteryPercent));
+        NSString *sym = p <= 0.125 ? @"battery.0" : (p <= 0.375 ? @"battery.25" : (p <= 0.625 ? @"battery.50" : (p <= 0.875 ? @"battery.75" : @"battery.100")));
+        if (a.batteryCharging) resolvedTint = [UIColor systemGreenColor];
+        resolvedIcon = [UIImage systemImageNamed:sym] ?: [UIImage systemImageNamed:@"battery.100"];
+    }
+    // 手电筒兜底。
+    if (resolvedIcon == nil && [ident rangeOfString:@"flashlight"].location != NSNotFound) {
+        resolvedIcon = [UIImage systemImageNamed:@"flashlight.on.fill"];
+        resolvedTint = [UIColor systemYellowColor];
+    }
     if (hasArtwork) {
         _artworkView.image = a.artwork;
         _artworkView.frame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
         x += iconSide + 6.0;
-    } else if (a.icon != nil || a.text != nil) {
-        _iconView.image = a.icon ?: [UIImage systemImageNamed:@"info.circle"];
-        _iconView.tintColor = a.tintColor ?: [UIColor whiteColor];
+    } else if (resolvedIcon != nil || a.text.length > 0 || a.title.length > 0) {
+        _iconView.image = resolvedIcon ?: [UIImage systemImageNamed:@"info.circle"];
+        _iconView.tintColor = resolvedTint;
         _iconView.frame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
+        _iconView.hidden = (resolvedIcon == nil && a.text.length == 0 && a.title.length == 0);
         x += iconSide + 6.0;
     }
-    _iconView.hidden = hasArtwork;
+    _iconView.hidden = hasArtwork || (_iconView.image == nil);
     _artworkView.hidden = !hasArtwork;
 
     NSString *text = a.shortText.length > 0 ? a.shortText : a.text;
-    _textLabel.textColor = [AxsXiaoyuContentView xy_textColorForActivity:a];
+    if (text.length == 0) text = a.title;
+    if (text.length == 0 && a.subtitle.length > 0) text = a.subtitle;
+    _textLabel.textColor = (tintTag == 1) ? [UIColor systemRedColor] : [AxsXiaoyuContentView xy_textColorForActivity:a];
     _textLabel.font = [AxsXiaoyuContentView xy_fontWithSize:(h < 28 ? 12.0 : 14.0) weight:UIFontWeightSemibold];
     CGFloat maxTextWidth = CGRectGetMaxX(bounds) - pad - x;
     CGSize textSize = [text sizeWithAttributes:@{NSFontAttributeName: _textLabel.font}];
@@ -258,6 +297,61 @@
 }
 
 
+
+- (void)layoutVolumeWithLevel:(CGFloat)level bounds:(CGRect)bounds {
+    CGFloat h = bounds.size.height, w = bounds.size.width;
+    UIImageView *icon = (UIImageView *)[self viewWithTag:920];
+    if (icon == nil) {
+        icon = [[UIImageView alloc] init];
+        icon.tag = 920;
+        icon.contentMode = UIViewContentModeScaleAspectFit;
+        [self addSubview:icon];
+    }
+    UIView *track = [self viewWithTag:921];
+    if (track == nil) {
+        track = [[UIView alloc] init];
+        track.tag = 921;
+        track.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.22];
+        track.layer.cornerRadius = 2.5;
+        track.clipsToBounds = YES;
+        [self addSubview:track];
+    }
+    UIView *fill = [self viewWithTag:922];
+    if (fill == nil) {
+        fill = [[UIView alloc] init];
+        fill.tag = 922;
+        fill.backgroundColor = [UIColor whiteColor];
+        fill.layer.cornerRadius = 2.5;
+        [track addSubview:fill];
+    }
+    UILabel *label = (UILabel *)[self viewWithTag:923];
+    if (label == nil) {
+        label = [[UILabel alloc] init];
+        label.tag = 923;
+        label.textColor = [UIColor whiteColor];
+        label.font = [AxsXiaoyuContentView xy_fontWithSize:12.0 weight:UIFontWeightSemibold];
+        label.textAlignment = NSTextAlignmentRight;
+        [self addSubview:label];
+    }
+    for (UIView *v in @[icon, track, label]) v.hidden = NO;
+    fill.hidden = NO;
+    NSString *sym = level <= 0.001 ? @"speaker.slash.fill" : (level < 0.34 ? @"speaker.fill" : (level < 0.67 ? @"speaker.wave.1.fill" : @"speaker.wave.2.fill"));
+    icon.image = [UIImage systemImageNamed:sym] ?: [UIImage systemImageNamed:@"speaker.wave.2.fill"];
+    icon.tintColor = [UIColor whiteColor];
+    CGFloat iconSide = 17.0;
+    icon.frame = CGRectMake(14.0, (h - iconSide) * 0.5, iconSide, iconSide);
+    label.text = a_pct_text(level);
+    CGFloat labelW = 38.0;
+    label.frame = CGRectMake(w - 14.0 - labelW, 0.0, labelW, h);
+    CGFloat trackX = CGRectGetMaxX(icon.frame) + 7.0;
+    CGFloat trackW = MAX(10.0, CGRectGetMinX(label.frame) - 7.0 - trackX);
+    track.frame = CGRectMake(trackX, (h - 5.0) * 0.5, trackW, 5.0);
+    fill.frame = CGRectMake(0.0, 0.0, trackW * level, 5.0);
+}
+
+static NSString *a_pct_text(CGFloat level) {
+    return [NSString stringWithFormat:@"%ld%%", (long)lround(level * 100.0)];
+}
 
 - (void)dealloc {
     [_marqueeLink invalidate];
