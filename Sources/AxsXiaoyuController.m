@@ -31,6 +31,7 @@
 @property (nonatomic, assign) BOOL interfaceBuilt;
 @property (nonatomic, assign) NSInteger sceneRetries;
 @property (nonatomic, assign) BOOL isLocked;
+@property (nonatomic, weak) UIWindow *lockHostWindow;
 @property (nonatomic, assign) NSUInteger currentIndex;
 @property (nonatomic, strong) AxsXiaoyuContentView *currentContentView;
 @property (nonatomic, assign) BOOL expanded;
@@ -125,6 +126,7 @@
         }
         self.started = YES;
         if (self.isLocked) [self axs_syncWindowToLockScreen];
+        [self axs_syncIslandHostForLockState];
         [self reloadLayout];
         [self render];
         axs_xiaoyu_log(@"controller start done: enabled=%d acts=%lu",
@@ -268,6 +270,46 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 #pragma mark - 状态
 
+// 锁屏时把岛视图直接挂进系统 SBCoverSheetWindow（与原生锁屏同一窗口层级），
+// 解决锁屏上独立 UIWindow 截图可见但真机不显示的问题；解锁后挂回自己窗口。
+- (void)axs_attachIslandToLockHost:(UIWindow *)cover {
+    if (self.island == nil || cover == nil) return;
+    if (self.island.superview == cover && self.lockHostWindow == cover) return;
+    axs_xiaoyu_log(@"island attach to lock host: %@ (cover=%.0fx%.0f level=%.0f)",
+                   NSStringFromClass(cover.class), cover.bounds.size.width, cover.bounds.size.height, cover.windowLevel);
+    [self.island removeFromSuperview];
+    [cover addSubview:self.island];
+    [cover bringSubviewToFront:self.island];
+    self.island.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.island.frame = cover.bounds;
+    self.island.layer.zPosition = 10000.0;
+    [self.island setNeedsLayout];
+    self.lockHostWindow = cover;
+}
+
+- (void)axs_detachIslandFromLockHost {
+    if (self.lockHostWindow == nil) return;
+    axs_xiaoyu_log(@"island detach from lock host: %@", NSStringFromClass(self.lockHostWindow.class));
+    self.lockHostWindow = nil;
+    [self.island removeFromSuperview];
+    self.island.layer.zPosition = 0.0;
+    if (self.rootVC.view != nil) {
+        [self.rootVC.view addSubview:self.island];
+        self.island.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.island.frame = self.rootVC.view.bounds;
+    }
+    [self.island setNeedsLayout];
+}
+
+- (void)axs_syncIslandHostForLockState {
+    if (self.isLocked) {
+        UIWindow *cover = [AxsXiaoyuWindow axs_xiaoyu_lockScreenWindow];
+        if (cover != nil) [self axs_attachIslandToLockHost:cover];
+    } else {
+        [self axs_detachIslandFromLockHost];
+    }
+}
+
 // 锁屏时切到锁屏窗口所在 scene 并输出场景/窗口诊断；解锁后切回带主界面的场景。
 - (void)axs_syncWindowToLockScreen {
     UIWindow *cover = [AxsXiaoyuWindow axs_xiaoyu_lockScreenWindow];
@@ -283,7 +325,12 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         }
     }
     axs_xiaoyu_log(@"%@", diag);
-    if (self.isLocked && cover != nil) [self.window axs_xiaoyu_attachToSceneOfWindow:cover];
+    if (self.isLocked && cover != nil) {
+        [self.window axs_xiaoyu_attachToSceneOfWindow:cover];
+        [self axs_attachIslandToLockHost:cover];
+    } else {
+        [self axs_detachIslandFromLockHost];
+    }
 }
 
 - (BOOL)readLocked {
@@ -442,6 +489,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         dispatch_async(dispatch_get_main_queue(), ^{ [self render]; });
         return;
     }
+    [self axs_syncIslandHostForLockState];
     AxsXiaoyuConfig *config = [AxsXiaoyuConfig axs_xiaoyu_shared];
     BOOL enabled = [config axs_xiaoyu_isEnabled];
     NSArray *acts = [self visibleActivities];
