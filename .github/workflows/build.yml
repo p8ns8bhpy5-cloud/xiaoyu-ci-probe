@@ -17,8 +17,8 @@ env:
 
 jobs:
   build:
-    name: Build (${{ matrix.build_variant }}, Intel)
-    runs-on: macos-15-intel
+    name: Build (${{ matrix.build_variant }})
+    runs-on: macos-26
     outputs:
       package_version: ${{ steps.bump.outputs.package_version }}
     strategy:
@@ -30,11 +30,6 @@ jobs:
           # - build_variant: roothide
 
     steps:
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.4'
-
       - name: Checkout
         uses: actions/checkout@v4
 

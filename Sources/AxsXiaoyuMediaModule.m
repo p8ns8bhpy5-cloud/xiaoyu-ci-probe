@@ -112,10 +112,6 @@ static NSString *axs_mr_const(void *handle, const char *name) {
             axs_xiaoyu_log(@"MediaRemote dlopen failed: %s", dlerror());
             return;
         }
-        // 样本链路：波形采集依赖 MediaControls（MRUAudioAnalyzer）与 MediaPlaybackCore（MPCProcessAudioTap），
-        // 显式预加载，避免类/协议因框架未加载而不完整。
-        dlopen("/System/Library/PrivateFrameworks/MediaControls.framework/MediaControls", RTLD_NOW | RTLD_LAZY);
-        dlopen("/System/Library/PrivateFrameworks/MediaPlaybackCore.framework/MediaPlaybackCore", RTLD_NOW | RTLD_LAZY);
         self.registerFn = (MRRegisterNotificationsFn)dlsym(self.mrHandle, "MRMediaRemoteRegisterForNowPlayingNotifications");
         self.getInfoFn = (MRGetInfoFn)dlsym(self.mrHandle, "MRMediaRemoteGetNowPlayingInfo");
         self.getPlayingFn = (MRGetPlayingFn)dlsym(self.mrHandle, "MRMediaRemoteGetNowPlayingApplicationIsPlaying");
@@ -164,10 +160,10 @@ static NSString *axs_mr_const(void *handle, const char *name) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-// 只读探针：探测波形采集相关私有类/selector 在 SB 进程是否可用，供标定音频频谱数据源。
+// 只读探针：只判断私有类/selector 是否存在；当前紧凑岛不采集波形，不在启动期实例化私有对象。
 - (void)probeAudioSourceClasses {
     @try {
-        NSArray *classes = @[@"MRUAudioAnalyzer", @"MPCProcessAudioTap", @"MRUAudioAnalyzerObserver", @"MPCProcessAudioTapDelegate"];
+        NSArray<NSString *> *classes = @[@"MRUAudioAnalyzer", @"MPCProcessAudioTap", @"MRUAudioAnalyzerObserver", @"MPCProcessAudioTapDelegate"];
         for (NSString *className in classes) {
             Class cls = NSClassFromString(className);
             if (cls == nil) {
@@ -177,30 +173,6 @@ static NSString *axs_mr_const(void *handle, const char *name) {
             SEL analyzerSel = NSSelectorFromString(@"audioAnalyzerForPID:");
             NSString *extra = [cls respondsToSelector:analyzerSel] ? @"audioAnalyzerForPID:✓" : @"";
             axs_xiaoyu_log(@"wave probe: %@ exists %@", className, extra);
-        }
-
-        // 实例化 analyzer 标定返回类型与可用方法/协议。
-        Class analyzerCls = NSClassFromString(@"MRUAudioAnalyzer");
-        if (analyzerCls != nil && [analyzerCls respondsToSelector:NSSelectorFromString(@"audioAnalyzerForPID:")]) {
-            SEL analyzerSel = NSSelectorFromString(@"audioAnalyzerForPID:");
-            id analyzer = ((id (*)(id, SEL, int))objc_msgSend)(analyzerCls, analyzerSel, 0);
-            axs_xiaoyu_log(@"wave probe: analyzer(pid0)=%@", analyzer ? NSStringFromClass([analyzer class]) : @"nil");
-            if (analyzer != nil) {
-                unsigned int mCount = 0;
-                Method *methods = class_copyMethodList([analyzer class], &mCount);
-                NSMutableArray *sels = [NSMutableArray array];
-                for (unsigned int i = 0; i < mCount; i++) {
-                    NSString *s = NSStringFromSelector(method_getName(methods[i]));
-                    if ([s rangeOfString:@"Observer" options:NSCaseInsensitiveSearch].location != NSNotFound
-                        || [s rangeOfString:@"Waveform" options:NSCaseInsensitiveSearch].location != NSNotFound
-                        || [s rangeOfString:@"Spectrum" options:NSCaseInsensitiveSearch].location != NSNotFound
-                        || [s rangeOfString:@"Analyzer" options:NSCaseInsensitiveSearch].location != NSNotFound) {
-                        [sels addObject:s];
-                    }
-                }
-                if (methods) free(methods);
-                axs_xiaoyu_log(@"wave probe: analyzer methods=%@", sels);
-            }
         }
     } @catch (NSException *e) {
         axs_xiaoyu_log(@"wave probe exception: %@", e.reason);
