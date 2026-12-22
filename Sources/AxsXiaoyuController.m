@@ -450,13 +450,35 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)removeActivityWithIdentifier:(NSString *)identifier {
+    __block BOOL removedBio = NO;
     @synchronized (self.mutableActivities) {
         NSIndexSet *indexes = [self.mutableActivities indexesOfObjectsPassingTest:^BOOL(AxsXiaoyuActivity *a, NSUInteger idx, BOOL *stop) {
+            if ([a.identifier isEqualToString:identifier] && a.kind == AxsXiaoyuActivityKindBiometric) removedBio = YES;
             return [a.identifier isEqualToString:identifier];
         }];
         [self.mutableActivities removeObjectsAtIndexes:indexes];
     }
     if (self.currentIndex >= self.mutableActivities.count) self.currentIndex = 0;
+    // 学习原版慢放的“回缩”节奏：面容紧凑卡结束后，岛先弹簧收回刘海胶囊尺寸，再隐藏；不改变卡片形状。
+    if (removedBio && self.mutableActivities.count == 0 && self.isLocked && self.window != nil && !self.window.hidden) {
+        self.collapsingToIdle = YES;
+        [self.island presentContentView:nil];
+        CGSize notch = CGSizeMake(self.layout.notchWidth, self.layout.notchHeight);
+        [self.island setBodySize:notch radius:self.layout.notchRadius animated:YES completion:nil];
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.40 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            AxsXiaoyuController *ss = weakSelf;
+            if (ss == nil || !ss.collapsingToIdle) return;
+            ss.collapsingToIdle = NO;
+            if (ss.mutableActivities.count == 0 && ss.isLocked) {
+                ss.window.hidden = YES;
+                [ss.island setBodyVisible:NO];
+            } else {
+                [ss render];
+            }
+        });
+        return;
+    }
     [self render];
 }
 
@@ -502,6 +524,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     BOOL hideIntoNotch = [config axs_xiaoyu_boolForKey:@"hideIntoNotch" defaultValue:NO];
     BOOL idleNotch = (virtualNotch && virtualIdle) || hideIntoNotch;
     if (!enabled || self.captureHidden || acts.count == 0) {
+        if (self.collapsingToIdle && acts.count == 0) return;
         if (!enabled || self.captureHidden || !(idleNotch || self.previewing)) {
             self.window.hidden = YES;
             [self.island setBodyVisible:NO];
@@ -552,7 +575,8 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     self.expanded = NO;
     self.island.expanded = NO;
     [self.island setBodyVisible:YES];
-    [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:animated completion:nil];
+    BOOL bioPop = (activity.kind == AxsXiaoyuActivityKindBiometric);
+    [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:(animated || bioPop) completion:nil];
     AxsXiaoyuContentView *content = [self contentViewForActivity:activity];
     content.expanded = NO;
     [content configureWithActivity:activity];
