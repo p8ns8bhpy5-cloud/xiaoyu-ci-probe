@@ -1,0 +1,85 @@
+name: Build Xiaoyu Ubuntu
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+env:
+  THEOS: ${{ github.workspace }}/theos-roothide
+  THEOS_IGNORE_PARALLEL_BUILDING_NOTICE: yes
+
+jobs:
+  build:
+    name: Build (rootless, Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout Theos (RootHide)
+        uses: actions/checkout@v4
+        with:
+          repository: roothide/theos
+          path: theos-roothide
+          submodules: recursive
+
+      - name: Install SDK and LLVM tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lld-21 llvm-21-tools xz-utils dpkg-dev || \
+            sudo apt-get install -y -qq lld llvm-tools xz-utils dpkg-dev
+          mkdir -p "$THEOS/sdks"
+          if [ ! -d "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
+            STAGE="$(mktemp -d)"
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$STAGE/sdks"
+            git -C "$STAGE/sdks" sparse-checkout set iPhoneOS16.5.sdk
+            cp -R "$STAGE/sdks/iPhoneOS16.5.sdk" "$THEOS/sdks/"
+          fi
+
+      - name: Prepare Linux cross toolchain
+        run: |
+          set -euo pipefail
+          TOOL="$THEOS/toolchain/linux/iphone/bin"
+          mkdir -p "$TOOL"
+          LLVM=/usr/lib/llvm-21/bin
+          [ -d "$LLVM" ] || LLVM=/usr/lib/llvm-20/bin
+          test -x "$LLVM/clang"
+          test -x "$LLVM/ld64.lld"
+          ln -sf /usr/bin/clang "$TOOL/clang"
+          ln -sf /usr/bin/clang++ "$TOOL/clang++"
+          ln -sf "$LLVM/llvm-lipo" "$TOOL/lipo"
+          ln -sf "$LLVM/llvm-ar" "$TOOL/ar"
+          ln -sf "$LLVM/llvm-strip" "$TOOL/strip"
+          ln -sf "$LLVM/ld64.lld" "$TOOL/arm64-apple-darwin14-ld"
+          ln -sf /usr/bin/clang "$TOOL/arm64-apple-darwin14-clang"
+          ln -sf /usr/bin/clang++ "$TOOL/arm64-apple-darwin14-clang++"
+          ln -sf "$LLVM/llvm-lipo" "$TOOL/arm64-apple-darwin14-lipo"
+          ln -sf "$LLVM/llvm-strip" "$TOOL/arm64-apple-darwin14-strip"
+          ln -sf "$GITHUB_WORKSPACE/tools/ldid" "$TOOL/ldid"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          echo "$TOOL" >> "$GITHUB_PATH"
+
+      - name: Bump Package Version
+        run: |
+          VERSION="5.2.0-31"
+          sed -i "s/^Version: .*/Version: ${VERSION}/" control
+
+      - name: Build rootless
+        run: |
+          set -euo pipefail
+          make clean THEOS_PACKAGE_SCHEME=rootless
+          make package THEOS_PACKAGE_SCHEME=rootless \
+            TARGET=iphone:clang:16.5:17.0 \
+            ADDITIONAL_LDFLAGS="-fuse-ld=lld"
+          find ./packages -name "*.deb" -type f
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-rootless-ubuntu
+          path: ./packages/*.deb
+          if-no-files-found: error
