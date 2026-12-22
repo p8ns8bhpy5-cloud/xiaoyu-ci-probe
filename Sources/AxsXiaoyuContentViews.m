@@ -619,12 +619,9 @@ static CATransform3D AxsXiaoyuOrbTransform(CGFloat angle) {
         [_bioIcon.layer addAnimation:fade forKey:@"bio.failfade"];
     } else {
         _bioIcon.hidden = NO;
-        _bioIcon.image = [UIImage systemImageNamed:@"keyboard.fill"] ?: [UIImage systemImageNamed:@"keyboard"];
+        _bioIcon.image = [UIImage systemImageNamed:@"faceid"];
         _bioIcon.tintColor = white;
         _bioLabel.hidden = YES;
-        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
-        fade.fromValue = @0.1; fade.toValue = @1.0; fade.duration = 0.2;
-        [_bioIcon.layer addAnimation:fade forKey:@"bio.kbfade"];
     }
     [self setNeedsLayout];
 }
