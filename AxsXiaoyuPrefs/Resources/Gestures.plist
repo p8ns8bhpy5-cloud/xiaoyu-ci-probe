@@ -85,20 +85,6 @@
 			<string>通话：打开通话界面</string>
 		</dict>
 		<dict>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.axs.xiaoyu</string>
-			<key>key</key>
-			<string>tapMediaOpensApp</string>
-			<key>label</key>
-			<string>音乐：打开应用</string>
-		</dict>
-		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>

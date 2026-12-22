@@ -84,7 +84,6 @@
     @"stretchiness": @1.0, \
     @"swipeUpDismiss": @YES, \
     @"tapCallOpensApp": @NO, \
-    @"tapMediaOpensApp": @NO, \
     @"timer": @YES, \
     @"unlock": @YES, \
     @"unlockRealOnly": @YES, \
