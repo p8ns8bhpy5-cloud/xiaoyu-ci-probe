@@ -546,23 +546,15 @@
     _bioLabel.hidden = NO;
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
-    if (_bioState == 2) {
-        CGFloat iconSide = MIN(64.0, MAX(44.0, h - 58.0));
-        CGFloat iconY = MAX(4.0, (h - 58.0 - iconSide) * 0.5 + 2.0);
-        _bioIcon.frame = CGRectMake((w - iconSide) * 0.5, iconY, iconSide, iconSide);
-        _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:22.0 weight:UIFontWeightBold];
-        _bioLabel.frame = CGRectMake(0.0, CGRectGetMaxY(_bioIcon.frame) + 4.0, w, 28.0);
-    } else {
-        CGFloat iconSide = MIN(h - 8.0, 17.0);
-        CGFloat pad = 14.0;
-        CGFloat x = pad;
-        _bioIcon.frame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
-        x += iconSide + 6.0;
-        _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:14.0 weight:UIFontWeightSemibold];
-        CGSize ts = [_bioLabel.text sizeWithAttributes:@{NSFontAttributeName: _bioLabel.font}];
-        CGFloat maxW = MAX(8.0, w - x - pad);
-        _bioLabel.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
-    }
+    CGFloat iconSide = MIN(h - 8.0, 17.0);
+    CGFloat pad = 14.0;
+    CGFloat x = pad;
+    _bioIcon.frame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
+    x += iconSide + 6.0;
+    _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:14.0 weight:UIFontWeightSemibold];
+    CGSize ts = [_bioLabel.text sizeWithAttributes:@{NSFontAttributeName: _bioLabel.font}];
+    CGFloat maxW = MAX(8.0, w - x - pad);
+    _bioLabel.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
 }
 
 @end
