@@ -604,6 +604,9 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     [self.controller removeActivityWithIdentifier:[self axs_ident:@"lockstate"]];
     if ([self axs_on:@"unlock"]) {
         AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"已解锁"];
+        a.kind = AxsXiaoyuActivityKindBiometric;
+        a.biometricState = 1;
+        a.tintColor = [UIColor colorWithRed:0.20 green:0.79 blue:0.36 alpha:1.0];
         a.duration = 1.5;
         [self axs_publish:a];
     }

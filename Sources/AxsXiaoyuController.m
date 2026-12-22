@@ -410,6 +410,11 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (AxsXiaoyuSize)compactSizeForActivity:(AxsXiaoyuActivity *)activity {
     AxsXiaoyuSize size = AxsXiaoyuCompactBodySize(self.layout);
+    if (activity.kind == AxsXiaoyuActivityKindBiometric && activity.biometricState == 2 &&
+        self.layout.compactStyle == 0) {
+        // 识别失败：样本为大号红色 faceid + “未识别”竖排卡片。
+        size.height = MAX(size.height, self.layout.notchHeight + 126.0);
+    }
     if (activity.text.length > 0 && size.width < 120.0 && self.layout.compactStyle == 1) {
         // Sides 样式带文字时按样本 keptSideForActivity 放宽一侧宽度。
         CGFloat needed = 14.0 + 17.0 + 6.0 + MIN(140.0, [activity.text sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold]}].width) + 14.0;

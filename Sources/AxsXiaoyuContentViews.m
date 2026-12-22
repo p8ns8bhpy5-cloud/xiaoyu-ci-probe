@@ -416,41 +416,153 @@
 - (void)bounce;
 @end
 
-@implementation AxsXiaoyuBiometricContentView
+@implementation AxsXiaoyuBiometricContentView {
+    UIImageView *_bioIcon;
+    UILabel *_bioLabel;
+    NSInteger _bioState;
+}
 
 - (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
     [super configureWithActivity:activity];
-    if (activity.biometricState == 1) {
-        [self startPulse];
-    } else {
-        [self.iconLayer removeAnimationForKey:@"pulse"];
+    if (_bioIcon == nil) {
+        _bioIcon = [[UIImageView alloc] init];
+        _bioIcon.contentMode = UIViewContentModeScaleAspectFit;
+        _bioIcon.tag = 903;
+        [self addSubview:_bioIcon];
+        _bioLabel = [[UILabel alloc] init];
+        _bioLabel.textAlignment = NSTextAlignmentCenter;
+        _bioLabel.lineBreakMode = NSLineBreakByClipping;
+        [self addSubview:_bioLabel];
     }
-    if (activity.biometricState == 2) [self bounce];
+    NSInteger oldState = _bioState;
+    NSInteger state = activity.biometricState;
+    _bioState = state;
+    if (state != oldState || state != 0) {
+        [_bioIcon.layer removeAllAnimations];
+        [_bioLabel.layer removeAllAnimations];
+        _bioIcon.transform = CGAffineTransformIdentity;
+        _bioLabel.transform = CGAffineTransformIdentity;
+    }
+
+    UIColor *white = [UIColor whiteColor];
+    UIColor *green = [UIColor colorWithRed:0.20 green:0.79 blue:0.36 alpha:1.0];
+    UIColor *red = [UIColor systemRedColor];
+    if (state == 1) {
+        _bioIcon.image = activity.icon ?: [UIImage systemImageNamed:@"checkmark.circle.fill"];
+        _bioIcon.tintColor = activity.tintColor ?: green;
+        _bioLabel.text = activity.title.length ? activity.title : @"已解锁";
+        _bioLabel.textColor = activity.tintColor ?: green;
+    } else if (state == 2) {
+        _bioIcon.image = [UIImage systemImageNamed:@"faceid"] ?: activity.icon;
+        _bioIcon.tintColor = red;
+        _bioLabel.text = @"未识别";
+        _bioLabel.textColor = red;
+    } else {
+        _bioIcon.image = activity.icon ?: [UIImage systemImageNamed:@"faceid"];
+        _bioIcon.tintColor = white;
+        _bioLabel.text = activity.title.length ? activity.title : @"面容识别";
+        _bioLabel.textColor = white;
+    }
+    [self xy_setBaseCompactHidden:YES];
+    _bioIcon.hidden = NO;
+    _bioLabel.hidden = NO;
+
+    if (state == 0) {
+        // 识别中：样本 ds.breathe + ds.spin，图标呼吸缩放并轻微摆动；持续事件刷新时不重启动画。
+        if ([_bioIcon.layer animationForKey:@"bio.breathe"] != nil) { [self setNeedsLayout]; return; }
+        CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+        breathe.fromValue = @0.86; breathe.toValue = @1.12;
+        breathe.duration = 0.75; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
+        breathe.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+        [_bioIcon.layer addAnimation:breathe forKey:@"bio.breathe"];
+        CABasicAnimation *wobble = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+        wobble.fromValue = @(-0.12); wobble.toValue = @(0.12);
+        wobble.duration = 0.9; wobble.autoreverses = YES; wobble.repeatCount = HUGE_VALF;
+        wobble.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+        [_bioIcon.layer addAnimation:wobble forKey:@"bio.wobble"];
+    } else if (state == 1 && oldState != 1) {
+        // 成功：样本 ds.pop 弹跳放大回落。
+        CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+        pop.values = @[@0.35, @1.28, @0.92, @1.06, @1.0];
+        pop.keyTimes = @[@0.0, @0.35, @0.6, @0.82, @1.0];
+        pop.duration = 0.55;
+        pop.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+        [_bioIcon.layer addAnimation:pop forKey:@"bio.pop"];
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        fade.fromValue = @0.2; fade.toValue = @1.0; fade.duration = 0.25;
+        [_bioIcon.layer addAnimation:fade forKey:@"bio.fade"];
+    } else if (state == 2 && oldState != 2) {
+        // 失败：样本 ds.redden + ds.shake，图标左右抖动。
+        CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+        shake.values = @[@0, @-9, @9, @-7, @7, @-4, @4, @0];
+        shake.duration = 0.5;
+        [_bioIcon.layer addAnimation:shake forKey:@"bio.shake"];
+        CAKeyframeAnimation *pulse = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+        pulse.values = @[@1.18, @0.94, @1.06, @1.0];
+        pulse.duration = 0.5;
+        [_bioIcon.layer addAnimation:pulse forKey:@"bio.failpulse"];
+        CAKeyframeAnimation *lshake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+        lshake.values = @[@0, @-4, @4, @-3, @3, @0];
+        lshake.duration = 0.5;
+        [_bioLabel.layer addAnimation:lshake forKey:@"bio.lshake"];
+    }
+    [self setNeedsLayout];
+}
+
+- (void)setExpanded:(BOOL)expanded {
+    [super setExpanded:expanded];
+    if (!expanded) {
+        [self xy_setBaseCompactHidden:YES];
+        _bioIcon.hidden = NO;
+        _bioLabel.hidden = NO;
+    }
 }
 
 - (CALayer *)iconLayer {
-    return [self viewWithTag:903].layer ?: self.layer;
+    return _bioIcon.layer ?: self.layer;
+}
+
+- (void)startPulse {
+    if (_bioIcon == nil) return;
+    CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+    breathe.fromValue = @0.86; breathe.toValue = @1.12;
+    breathe.duration = 0.75; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
+    [_bioIcon.layer addAnimation:breathe forKey:@"bio.breathe"];
+}
+
+- (void)bounce {
+    CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+    pop.values = @[@0.35, @1.28, @0.92, @1.06, @1.0];
+    pop.keyTimes = @[@0.0, @0.35, @0.6, @0.82, @1.0];
+    pop.duration = 0.55;
+    [_bioIcon.layer addAnimation:pop forKey:@"bio.pop"];
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    AxsXiaoyuActivity *a = self.activity;
-    UIImageView *icon = (UIImageView *)[self viewWithTag:903];
-    if (icon != nil && a.biometricState == 1) {
-        icon.transform = CGAffineTransformIdentity;
-        CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
-        pulse.fromValue = @0.9; pulse.toValue = @1.12;
-        pulse.duration = 0.7; pulse.autoreverses = YES; pulse.repeatCount = HUGE_VALF;
-        [icon.layer addAnimation:pulse forKey:@"pulse"];
+    if (self.expanded) return;
+    [self xy_setBaseCompactHidden:YES];
+    _bioIcon.hidden = NO;
+    _bioLabel.hidden = NO;
+    CGRect b = self.bounds;
+    CGFloat w = b.size.width, h = b.size.height;
+    if (_bioState == 2) {
+        CGFloat iconSide = MIN(64.0, MAX(44.0, h - 58.0));
+        CGFloat iconY = MAX(4.0, (h - 58.0 - iconSide) * 0.5 + 2.0);
+        _bioIcon.frame = CGRectMake((w - iconSide) * 0.5, iconY, iconSide, iconSide);
+        _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:22.0 weight:UIFontWeightBold];
+        _bioLabel.frame = CGRectMake(0.0, CGRectGetMaxY(_bioIcon.frame) + 4.0, w, 28.0);
+    } else {
+        CGFloat iconSide = MIN(h - 8.0, 17.0);
+        CGFloat pad = 14.0;
+        CGFloat x = pad;
+        _bioIcon.frame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
+        x += iconSide + 6.0;
+        _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:14.0 weight:UIFontWeightSemibold];
+        CGSize ts = [_bioLabel.text sizeWithAttributes:@{NSFontAttributeName: _bioLabel.font}];
+        CGFloat maxW = MAX(8.0, w - x - pad);
+        _bioLabel.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
     }
-}
-
-- (void)startPulse {}
-
-- (void)bounce {
-    [UIView animateWithDuration:0.25 delay:0.0 usingSpringWithDamping:0.5 initialSpringVelocity:0.8
-        options:0 animations:^{ self.transform = CGAffineTransformMakeScale(1.12, 1.12); }
-        completion:^(BOOL f) { self.transform = CGAffineTransformIdentity; }];
 }
 
 @end
