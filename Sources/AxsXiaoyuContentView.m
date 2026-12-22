@@ -126,6 +126,16 @@
     return NO;
 }
 
+// 子类（媒体卡）自己画紧凑内容时，隐藏基类的图标/文字/封面/进度，避免两套文字重叠。
+- (void)xy_setBaseCompactHidden:(BOOL)hidden {
+    for (UIView *v in @[_iconView, _textLabel, _leadingLabel, _levelFill, _artworkView]) {
+        v.hidden = hidden;
+    }
+    for (NSInteger tag = 920; tag <= 923; tag++) {
+        [self viewWithTag:tag].hidden = hidden;
+    }
+}
+
 - (void)setExpanded:(BOOL)expanded {
     _expanded = expanded;
     BOOL custom = [self usesCustomExpandedLayout];

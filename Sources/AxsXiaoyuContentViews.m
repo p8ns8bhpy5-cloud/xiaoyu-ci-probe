@@ -73,6 +73,7 @@
 }
 
 - (void)hiddenForExpanded:(BOOL)expanded {
+    if (!expanded) [self xy_setBaseCompactHidden:YES];
     _waveView.hidden = expanded || ![self showWave];
     for (NSInteger tag = 901; tag <= 902; tag++) {
         [self viewWithTag:tag].hidden = expanded;
@@ -170,6 +171,7 @@
 }
 
 - (void)layoutCompactMedia:(AxsXiaoyuActivity *)a {
+    [self xy_setBaseCompactHidden:YES];
     [self hiddenForExpanded:NO];
     CGRect b = self.bounds;
     CGFloat h = b.size.height, w = b.size.width;

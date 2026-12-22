@@ -1329,8 +1329,16 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleBiometricEvent:(unsigned long long)event {
+    static BOOL bioSuccessLatch = NO;
+    // 新的识别周期开始（12 为一次认证启动），清掉上次成功的门闩。
+    if (event == 12) bioSuccessLatch = NO;
     // Face ID 匹配成功：在锁屏（尚未上滑进桌面）就持续显示解锁岛，直到真正解锁后由解锁事件替换为短暂卡片。
-    if (event == 4) [self axs_publishLockScreenUnlockActivity];
+    if (event == 4) {
+        bioSuccessLatch = YES;
+        [self axs_publishLockScreenUnlockActivity];
+    }
+    // 成功后系统还会补发 3 等收尾事件，不能让它们把“已解锁/锁头”卡覆盖回“面容识别”。
+    if (bioSuccessLatch && event != 4) return;
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
     BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
     if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) {
@@ -1353,11 +1361,12 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         case 9: case 10: case 11:
             ongoing = YES;
             break;
-        case 12: case 13: case 29: case 3:
+        case 12: case 13: case 29:
             // 真机锁屏序列兜底：检测/匹配中。
             ongoing = YES;
             break;
-        case 0:
+        case 3: case 0:
+            // 3 为识别结束收尾事件，0 为移除，不当作识别中。
             break;
         default:
             ongoing = YES;
