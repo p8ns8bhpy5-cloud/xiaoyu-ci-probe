@@ -17,8 +17,8 @@ env:
 
 jobs:
   build:
-    name: Build (${{ matrix.build_variant }})
-    runs-on: macos-15
+    name: Build (${{ matrix.build_variant }}, Intel)
+    runs-on: macos-15-intel
     outputs:
       package_version: ${{ steps.bump.outputs.package_version }}
     strategy:

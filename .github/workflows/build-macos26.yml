@@ -16,8 +16,8 @@ env:
 
 jobs:
   build:
-    name: Build rootless (macos-15, Xcode 16.4)
-    runs-on: macos-15
+    name: Build rootless (macos-15 Intel, Xcode 16.4)
+    runs-on: macos-15-intel
 
     steps:
       - name: Setup Xcode
@@ -77,6 +77,6 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: packages-rootless-macos-15
+          name: packages-rootless-macos-15-intel
           path: ./packages/*.deb
           if-no-files-found: error
