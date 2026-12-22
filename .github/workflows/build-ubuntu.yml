@@ -1,0 +1,79 @@
+name: Build Xiaoyu (Ubuntu)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, ubuntu-build ]
+
+permissions:
+  contents: write
+
+env:
+  THEOS: ${{ github.workspace }}/theos
+  THEOS_IGNORE_PARALLEL_BUILDING_NOTICE: yes
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM linker and packaging deps
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lld ldid xz-utils
+          # Use a clean prefix for Darwin cross tools from recent LLVM.
+          TOOLBIN="$RUNNER_TEMP/darwin-bin"
+          mkdir -p "$TOOLBIN"
+          LLVM_BIN=/usr/lib/llvm-21/bin
+          ln -sf "$LLVM_BIN/ld64.lld" "$TOOLBIN/ld"
+          ln -sf "$LLVM_BIN/llvm-lipo" "$TOOLBIN/lipo"
+          ln -sf "$LLVM_BIN/llvm-ar" "$TOOLBIN/ar"
+          ln -sf "$LLVM_BIN/llvm-strip" "$TOOLBIN/strip"
+          ln -sf "$LLVM_BIN/llvm-nm" "$TOOLBIN/nm"
+          echo "$TOOLBIN" >> "$GITHUB_PATH"
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
+      - name: Bump Package Version
+        id: bump
+        run: |
+          VERSION="5.2.0-${{ github.run_number }}"
+          echo "Using version: $VERSION"
+          sed -i "s/^Version: .*/Version: ${VERSION}/" control
+          echo "package_version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Checkout Theos (RootHide)
+        uses: actions/checkout@v4
+        with:
+          repository: roothide/theos
+          path: theos
+          submodules: recursive
+      - name: Install iOS SDK (iPhoneOS16.5)
+        run: |
+          set -euo pipefail
+          mkdir -p "$THEOS/sdks"
+          SDK_STAGE="$(mktemp -d)"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$SDK_STAGE/sdks"
+          git -C "$SDK_STAGE/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          cp -R "$SDK_STAGE/sdks/iPhoneOS16.5.sdk" "$THEOS/sdks/"
+      - name: Build rootless
+        run: |
+          set -euo pipefail
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          export PATH="$PATH:$THEOS/bin"
+          make clean THEOS_PACKAGE_SCHEME=rootless
+          make package THEOS_PACKAGE_SCHEME=rootless \
+            TARGET_CC=clang TARGET_CXX=clang++ \
+            ADDITIONAL_LDFLAGS="-fuse-ld=lld"
+          find ./packages -name '*.deb' -type f
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-rootless
+          path: ./packages/*.deb
+          if-no-files-found: error
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: v${{ steps.bump.outputs.package_version }}
+          name: "小雨 v${{ steps.bump.outputs.package_version }}"
+          files: ./packages/*.deb
