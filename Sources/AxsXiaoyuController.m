@@ -47,6 +47,7 @@
 @property (nonatomic, assign) BOOL captureHidden;
 @property (nonatomic, assign) BOOL started;
 @property (nonatomic, assign) BOOL collapsingToIdle;
+@property (nonatomic, assign) BOOL pendingBioDropIn;
 @end
 
 @implementation AxsXiaoyuController {
@@ -427,10 +428,12 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     self.collapsingToIdle = NO;
     BOOL isNew = NO;
     NSUInteger newIndex = 0;
+    __block BOOL bioWasPresent = NO;
     @synchronized (self.mutableActivities) {
         NSUInteger existing = [self.mutableActivities indexOfObjectPassingTest:^BOOL(AxsXiaoyuActivity *a, NSUInteger idx, BOOL *stop) {
             return [a.identifier isEqualToString:activity.identifier];
         }];
+        bioWasPresent = (existing != NSNotFound);
         if (existing == NSNotFound) { [self.mutableActivities addObject:activity]; isNew = YES; }
         else [self.mutableActivities setObject:activity atIndexedSubscript:existing];
         [self.mutableActivities sortUsingComparator:^NSComparisonResult(AxsXiaoyuActivity *a, AxsXiaoyuActivity *b) {
@@ -444,6 +447,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         }
     }
     if (isNew) self.currentIndex = newIndex;
+    if (activity.kind == AxsXiaoyuActivityKindBiometric && !bioWasPresent) self.pendingBioDropIn = YES;
     if (activity.duration > 0 && !activity.staysUntilDismissed) [self restartTransientTimerFor:activity];
     [self render];
     [self restartCollapseTimer];
@@ -459,24 +463,25 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         [self.mutableActivities removeObjectsAtIndexes:indexes];
     }
     if (self.currentIndex >= self.mutableActivities.count) self.currentIndex = 0;
-    // 学习原版慢放的“回缩”节奏：面容紧凑卡结束后，岛先弹簧收回刘海胶囊尺寸，再隐藏；不改变卡片形状。
+    // 刘海屏：不做“缩成刘海胶囊（灵动岛）”的中间态，整张紧凑卡直接上滑回缩出顶部，动画结束立刻隐藏。
     if (removedBio && self.mutableActivities.count == 0 && self.isLocked && self.window != nil && !self.window.hidden) {
+        if (self.collapsingToIdle) return;
         self.collapsingToIdle = YES;
-        [self.island presentContentView:nil];
-        CGSize notch = CGSizeMake(self.layout.notchWidth, self.layout.notchHeight);
-        [self.island setBodySize:notch radius:self.layout.notchRadius animated:YES completion:nil];
         __weak typeof(self) weakSelf = self;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.40 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [self.island retractBodyUpAnimated:YES completion:^{
             AxsXiaoyuController *ss = weakSelf;
             if (ss == nil || !ss.collapsingToIdle) return;
             ss.collapsingToIdle = NO;
             if (ss.mutableActivities.count == 0 && ss.isLocked) {
                 ss.window.hidden = YES;
                 [ss.island setBodyVisible:NO];
+                [ss.island presentContentView:nil];
+                [ss.island resetBodyTransform];
             } else {
+                [ss.island resetBodyTransform];
                 [ss render];
             }
-        });
+        }];
         return;
     }
     [self render];
@@ -575,8 +580,14 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     self.expanded = NO;
     self.island.expanded = NO;
     [self.island setBodyVisible:YES];
-    BOOL bioPop = (activity.kind == AxsXiaoyuActivityKindBiometric);
-    [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:(animated || bioPop) completion:nil];
+    BOOL bioDropIn = (activity.kind == AxsXiaoyuActivityKindBiometric && self.pendingBioDropIn);
+    if (activity.kind == AxsXiaoyuActivityKindBiometric) self.pendingBioDropIn = NO;
+    if (bioDropIn) {
+        [self.island setBodyDropInSize:CGSizeMake(size.width, size.height) radius:radius completion:nil];
+    } else {
+        [self.island resetBodyTransform];
+        [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:animated completion:nil];
+    }
     AxsXiaoyuContentView *content = [self contentViewForActivity:activity];
     content.expanded = NO;
     [content configureWithActivity:activity];

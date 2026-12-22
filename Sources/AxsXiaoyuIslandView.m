@@ -37,6 +37,7 @@
     if (self) {
         self.backgroundColor = [UIColor clearColor];
         self.userInteractionEnabled = YES;
+        self.clipsToBounds = YES; // 上滑回缩时把 body 裁切在屏幕顶端，避免残影
 
         _body = [[UIView alloc] init];
         _body.backgroundColor = [UIColor blackColor];
@@ -146,6 +147,59 @@
     [UIView animateWithDuration:duration delay:0.0 usingSpringWithDamping:damping initialSpringVelocity:velocity * 0.5
         options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
         animations:apply completion:completion];
+}
+
+// 直接上滑回缩：整张紧凑卡带着内容一起滑进顶部刘海/屏幕边缘，不缩成任何小胶囊。
+- (void)retractBodyUpAnimated:(BOOL)animated completion:(void (^)(void))completion {
+    CGFloat dy = -(_body.bounds.size.height + self.layout.notchHeight + 8.0);
+    void (^done)(void) = ^{ if (completion) completion(); };
+    if (!animated) {
+        _body.transform = CGAffineTransformMakeTranslation(0.0, dy);
+        done();
+        return;
+    }
+    CGFloat velocity = MAX(0.2, self.animationSpeed);
+    NSTimeInterval duration = 0.30 / velocity;
+    [UIView animateWithDuration:duration delay:0.0 usingSpringWithDamping:1.0 initialSpringVelocity:0.35
+        options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
+        animations:^{
+            self->_body.transform = CGAffineTransformMakeTranslation(0.0, dy);
+        } completion:^(BOOL finished) { done(); }];
+}
+
+// 直接落下弹出：先把 body 放到屏幕顶端之外，再整张带内容弹簧落到位，不先长成灵动岛。
+- (void)setBodyDropInSize:(CGSize)size radius:(CGFloat)radius completion:(void (^)(BOOL))completion {
+    [self resetBodyTransform];
+    CGRect notch = [self notchRect];
+    CGFloat x = (self.bounds.size.width - size.width) * 0.5;
+    CGRect frame = CGRectMake(x, 0.0, size.width, size.height);
+    _bodySize = size;
+    _bodyRadius = radius;
+    _body.frame = frame;
+    [self applyBodyPath];
+    CGFloat dy = -(size.height + self.layout.notchHeight + 8.0);
+    _body.transform = CGAffineTransformMakeTranslation(0.0, dy);
+    [self setNeedsLayout];
+    [self layoutIfNeeded];
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        AxsXiaoyuIslandView *ss = weakSelf;
+        if (ss == nil) return;
+        CGFloat damping = MAX(0.45, 1.0 - 0.6 * ss.bounciness);
+        CGFloat velocity = MAX(0.2, ss.animationSpeed);
+        NSTimeInterval duration = 0.5 / velocity;
+        [UIView animateWithDuration:duration delay:0.0 usingSpringWithDamping:damping initialSpringVelocity:velocity * 0.5
+            options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
+            animations:^{
+                ss->_body.transform = CGAffineTransformIdentity;
+            } completion:completion];
+    });
+}
+
+- (void)resetBodyTransform {
+    [_body.layer removeAllAnimations];
+    _body.transform = CGAffineTransformIdentity;
+    _body.alpha = 1.0;
 }
 
 - (BOOL)sizeBasedSpeed {

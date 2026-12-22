@@ -38,6 +38,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)setBodySize:(CGSize)size radius:(CGFloat)radius animated:(BOOL)animated completion:(nullable void (^)(BOOL))completion;
 - (void)setBodyVisible:(BOOL)visible;
+// 刘海屏专用：不做“缩成刘海胶囊”的中间态，直接从屏幕顶端/刘海后方弹簧落下、直接上滑回缩出去。
+- (void)setBodyDropInSize:(CGSize)size radius:(CGFloat)radius completion:(nullable void (^)(BOOL))completion;
+- (void)retractBodyUpAnimated:(BOOL)animated completion:(nullable void (^)(void))completion;
+- (void)resetBodyTransform;
 - (void)setBodyAlpha:(CGFloat)alpha;
 - (void)setContentTopInset:(CGFloat)inset;
 - (void)setContentSideInset:(CGFloat)leading trailing:(CGFloat)trailing;
