@@ -44,16 +44,9 @@ static NSString *axs_strings_from_data(NSData *data) {
 @property (nonatomic, assign) MRGetPIDFn getPIDFn;
 @property (nonatomic, assign) MRSendCommandFn sendCmdFn;
 
-// 波形采集
 @property (nonatomic, assign) int currentPID;
-@property (nonatomic, strong, nullable) id analyzer;
-@property (nonatomic, strong, nullable) id tap;
-@property (nonatomic, strong, nullable) NSTimer *waveTimer;
-@property (nonatomic, copy, nullable) NSArray<NSNumber *> *currentLevels;
 @property (nonatomic, copy, nullable) NSDictionary *lastInfo;
 @property (nonatomic, assign) BOOL lastPlaying;
-@property (nonatomic, assign) BOOL waveProbeLogged;
-@property (nonatomic, assign) BOOL waveCallbackLogged;
 @property (nonatomic, assign) BOOL infoProbeLogged;
 @property (nonatomic, copy, nullable) NSString *infoSignature;
 @property (nonatomic, copy, nullable) NSString *cachedSongTitle;
@@ -135,7 +128,6 @@ static NSString *axs_mr_const(void *handle, const char *name) {
             self.registerFn(dispatch_get_main_queue());
         }
         axs_xiaoyu_log(@"MediaRemote loaded, getInfo=%d getPlaying=%d", self.getInfoFn != NULL, self.getPlayingFn != NULL);
-        [self probeAudioSourceClasses];
     } @catch (NSException *e) {
         axs_xiaoyu_log(@"MediaRemote load exception: %@", e.reason);
     }
@@ -158,25 +150,6 @@ static NSString *axs_mr_const(void *handle, const char *name) {
 
 - (void)unregisterObservers {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-// 只读探针：只判断私有类/selector 是否存在；当前紧凑岛不采集波形，不在启动期实例化私有对象。
-- (void)probeAudioSourceClasses {
-    @try {
-        NSArray<NSString *> *classes = @[@"MRUAudioAnalyzer", @"MPCProcessAudioTap", @"MRUAudioAnalyzerObserver", @"MPCProcessAudioTapDelegate"];
-        for (NSString *className in classes) {
-            Class cls = NSClassFromString(className);
-            if (cls == nil) {
-                axs_xiaoyu_log(@"wave probe: %@ = nil", className);
-                continue;
-            }
-            SEL analyzerSel = NSSelectorFromString(@"audioAnalyzerForPID:");
-            NSString *extra = [cls respondsToSelector:analyzerSel] ? @"audioAnalyzerForPID:✓" : @"";
-            axs_xiaoyu_log(@"wave probe: %@ exists %@", className, extra);
-        }
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave probe exception: %@", e.reason);
-    }
 }
 
 - (void)nowPlayingNotification:(NSNotification *)notification {
@@ -333,9 +306,6 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
 
     self.lastInfo = info;
     self.lastPlaying = playing;
-    // 紧凑音乐岛不再显示波形，停止频谱轮询以降低常驻功耗。
-    [self stopWavePolling];
-
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
     activity.identifier = @"media";
     activity.kind = AxsXiaoyuActivityKindMedia;
@@ -375,7 +345,6 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
 }
 
 - (void)clear {
-    [self stopWavePolling];
     self.lastInfo = nil;
     self.lastPlaying = NO;
     self.cachedSongTitle = nil;
@@ -383,282 +352,6 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.controller removeActivityWithIdentifier:@"media"];
     });
-}
-
-#pragma mark - 波形采集
-
-- (void)startWavePolling {
-    if (self.waveTimer == nil) {
-        __weak typeof(self) weakSelf = self;
-        self.waveTimer = [NSTimer scheduledTimerWithTimeInterval:0.28 repeats:YES block:^(NSTimer *timer) {
-            [weakSelf pollWaveform];
-        }];
-    }
-    [self attachObserver];
-    // MPCProcessAudioTap 实例化链路在本环境偶发触发 SpringBoard 注销，先停用；
-    // 频谱暂走 MRUAudioAnalyzer observer + waveformData 轮询兜底，待 crash report 标定后再接回。
-    // [self startTap];
-}
-
-- (void)attachObserver {
-    @try {
-        Class analyzerCls = NSClassFromString(@"MRUAudioAnalyzer");
-        if (analyzerCls == nil) return;
-        SEL analyzerSel = NSSelectorFromString(@"audioAnalyzerForPID:");
-        if (![analyzerCls respondsToSelector:analyzerSel]) return;
-        id analyzer = ((id (*)(id, SEL, int))objc_msgSend)(analyzerCls, analyzerSel, self.currentPID);
-        if (analyzer == nil) return;
-        // 注册 analyzer 观察者协议（NSClassFromString 取不到协议，走 objc_getProtocol）。
-        Protocol *observerProto = objc_getProtocol("MRUAudioAnalyzerObserver");
-        Class selfCls = [self class];
-        if (observerProto != NULL && !class_conformsToProtocol(selfCls, observerProto)) {
-            class_addProtocol(selfCls, observerProto);
-        }
-        // 首次标定 observer 协议真实方法名与类型编码，避免签名不匹配导致回调不触发。
-        static BOOL protoProbeLogged = NO;
-        if (!protoProbeLogged) {
-            protoProbeLogged = YES;
-            if (observerProto != NULL) {
-                unsigned int pCount = 0;
-                struct objc_method_description *pMethods =
-                    protocol_copyMethodDescriptionList(observerProto, YES, YES, &pCount);
-                NSMutableString *desc = [NSMutableString string];
-                for (unsigned int i = 0; i < pCount; i++) {
-                    NSString *selName = NSStringFromSelector(pMethods[i].name) ?: @"?";
-                    NSString *types = pMethods[i].types ? [NSString stringWithUTF8String:pMethods[i].types] : @"?";
-                    if (i) [desc appendString:@" "];
-                    [desc appendFormat:@"%@[%@]", selName, types];
-                }
-                axs_xiaoyu_log(@"wave proto: MRUAudioAnalyzerObserver count=%u methods=%@", pCount, desc);
-                if (pMethods != NULL) free(pMethods);
-            } else {
-                axs_xiaoyu_log(@"wave proto: MRUAudioAnalyzerObserver nil");
-            }
-        }
-        SEL addSel = NSSelectorFromString(@"addObserver:");
-        SEL startSel = NSSelectorFromString(@"start");
-        SEL obsSel = NSSelectorFromString(@"observers");
-        SEL callbackSel = NSSelectorFromString(@"audioAnalyzer:didUpdateWaveform:");
-
-        // 方法类型编码探针：标定 addObserver:/observers 真实签名。
-        if (!self.waveProbeLogged) {
-            SEL probeSels[] = {addSel, obsSel};
-            for (int i = 0; i < 2; i++) {
-                Method m = class_getInstanceMethod([analyzer class], probeSels[i]);
-                if (m != NULL) {
-                    axs_xiaoyu_log(@"wave sig: %@ types=%s", NSStringFromSelector(probeSels[i]), method_getTypeEncoding(m));
-                }
-            }
-            axs_xiaoyu_log(@"wave selfRespondsCallback=%d", [self respondsToSelector:callbackSel]);
-        }
-
-        NSUInteger (^countObservers)(void) = ^NSUInteger {
-            if (![analyzer respondsToSelector:obsSel]) return 0;
-            id obs = ((id (*)(id, SEL))objc_msgSend)(analyzer, obsSel);
-            if ([obs respondsToSelector:@selector(count)]) {
-                return ((NSUInteger (*)(id, SEL))objc_msgSend)(obs, @selector(count));
-            }
-            return 0;
-        };
-        NSUInteger before = countObservers();
-        NSString *obsClassBefore = @"";
-        if ([analyzer respondsToSelector:obsSel]) {
-            id obs0 = ((id (*)(id, SEL))objc_msgSend)(analyzer, obsSel);
-            obsClassBefore = obs0 ? NSStringFromClass([obs0 class]) : @"nil";
-        }
-
-        if ([analyzer respondsToSelector:addSel]) {
-            ((void (*)(id, SEL, id))objc_msgSend)(analyzer, addSel, self);
-        }
-        // 样本链路：addObserver 之后必须再调 start，analyzer 才开始采集波形。
-        if ([analyzer respondsToSelector:startSel]) {
-            ((void (*)(id, SEL))objc_msgSend)(analyzer, startSel);
-        }
-        NSUInteger after = countObservers();
-
-        // 注意：observers 原生是 NSHashTable（NSConcreteHashTable），不可用 setObservers: 直填 NSArray，
-        // 否则 removeObserver: 内部向 NSArray 发 removeObject: 会 unrecognized selector 崩溃。
-
-        self.analyzer = analyzer;
-        if (!self.waveProbeLogged) {
-            self.waveProbeLogged = YES;
-            // 探针：记录主线程状态、analyzer 上已注册 observers，判断观察者是否真的挂上去。
-            NSUInteger observerCount = after;
-            NSMutableString *observerClasses = [NSMutableString string];
-            if ([analyzer respondsToSelector:obsSel]) {
-                id observers = ((id (*)(id, SEL))objc_msgSend)(analyzer, obsSel);
-                if (observers != nil) {
-                    for (id o in (id<NSFastEnumeration>)observers) {
-                        if (observerClasses.length) [observerClasses appendString:@","];
-                        [observerClasses appendString:o ? NSStringFromClass([o class]) : @"nil"];
-                    }
-                }
-            }
-            axs_xiaoyu_log(@"wave attach: pid=%d analyzer=%@ mainThread=%d addObserver=%d start=%d obsClass=%@ before=%lu after=%lu observers=%lu [%@]",
-                self.currentPID, NSStringFromClass([analyzer class]), [NSThread isMainThread],
-                [analyzer respondsToSelector:addSel], [analyzer respondsToSelector:startSel],
-                obsClassBefore, (unsigned long)before, (unsigned long)after, (unsigned long)observerCount, observerClasses);
-        }
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave attach exception: %@", e.reason);
-    }
-}
-
-- (void)stopWavePolling {
-    // 暂停只停轮询定时器：保留 analyzer / 观察者挂载，避免暂停瞬间向私有集合摘除观察者引发不稳定。
-    @try {
-        if (self.tap != nil) {
-            SEL stopSel = NSSelectorFromString(@"stop");
-            if ([self.tap respondsToSelector:stopSel]) {
-                ((void (*)(id, SEL))objc_msgSend)(self.tap, stopSel);
-            }
-            self.tap = nil;
-        }
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave stop exception: %@", e.reason);
-    }
-    [self.waveTimer invalidate];
-    self.waveTimer = nil;
-}
-
-// 启动 MPCProcessAudioTap 音频采集（备链路），delegate 回调取时域振幅分桶。
-- (void)startTap {
-    @try {
-        Class tapCls = NSClassFromString(@"MPCProcessAudioTap");
-        if (tapCls == nil) {
-            axs_xiaoyu_log(@"wave tap: MPCProcessAudioTap nil");
-            return;
-        }
-        SEL initSel = NSSelectorFromString(@"initWithPID:refreshRate:delegate:");
-        if (![tapCls instancesRespondToSelector:initSel]) {
-            axs_xiaoyu_log(@"wave tap: init selector unavailable");
-            return;
-        }
-        Protocol *delegateProto = objc_getProtocol("MPCProcessAudioTapDelegate");
-        Class selfCls = [self class];
-        if (delegateProto != NULL && !class_conformsToProtocol(selfCls, delegateProto)) {
-            class_addProtocol(selfCls, delegateProto);
-        }
-        id instance = ((id (*)(id, SEL))objc_msgSend)(tapCls, NSSelectorFromString(@"alloc"));
-        // refreshRate 第三参与启动选择器按样本反汇编对齐；此链路当前禁用，待 crash report 标定。
-        id tap = ((id (*)(id, SEL, int, int, id))objc_msgSend)(instance, initSel, self.currentPID, 4, self);
-        SEL startSel = NSSelectorFromString(@"start");
-        if (tap != nil && [tap respondsToSelector:startSel]) {
-            ((void (*)(id, SEL))objc_msgSend)(tap, startSel);
-        }
-        self.tap = tap;
-        axs_xiaoyu_log(@"wave tap: pid=%d tap=%@", self.currentPID, tap ? NSStringFromClass([tap class]) : @"nil");
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave tap exception: %@", e.reason);
-    }
-}
-
-- (void)processAudioTapDidReceiveAudioSamples:(const float *)samples numberOfSamples:(NSUInteger)numberOfSamples {
-    if (samples == NULL || numberOfSamples == 0) return;
-    const NSUInteger bands = 5;
-    NSMutableArray<NSNumber *> *levels = [NSMutableArray array];
-    NSUInteger per = numberOfSamples / bands;
-    if (per == 0) per = numberOfSamples;
-    for (NSUInteger i = 0; i < bands; i++) {
-        NSUInteger start = i * per;
-        NSUInteger count = (i == bands - 1) ? (numberOfSamples - start) : per;
-        if (count == 0) { [levels addObject:@(0.0)]; continue; }
-        double sum = 0.0;
-        for (NSUInteger j = 0; j < count; j++) {
-            float v = samples[start + j];
-            sum += fabs(v);
-        }
-        double avg = sum / (double)count;
-        // 时域振幅增益，映射到 0~1。
-        double level = avg * 3.0;
-        level = level < 0.0 ? 0.0 : (level > 1.0 ? 1.0 : level);
-        [levels addObject:@(level)];
-    }
-    self.currentLevels = levels;
-    if (self.lastInfo != nil) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self applyInfo:self.lastInfo playing:self.lastPlaying];
-        });
-    }
-}
-
-- (void)processAudioTapDidStop {
-    self.currentLevels = nil;
-}
-
-- (void)audioAnalyzer:(id)analyzer didUpdateWaveform:(NSArray *)waveform {
-    if (!self.waveCallbackLogged) {
-        self.waveCallbackLogged = YES;
-        axs_xiaoyu_log(@"wave callback: analyzer=%@ waveform=%@ count=%lu", analyzer ? NSStringFromClass([analyzer class]) : @"nil", waveform ? NSStringFromClass([waveform class]) : @"nil", (unsigned long)[waveform count]);
-    }
-    NSArray<NSNumber *> *levels = [self normalizeLevels:waveform];
-    self.currentLevels = levels;
-    if (self.lastInfo != nil) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self applyInfo:self.lastInfo playing:self.lastPlaying];
-        });
-    }
-}
-
-- (void)pollWaveform {
-    @try {
-        NSArray<NSNumber *> *levels = nil;
-        Class analyzerCls = NSClassFromString(@"MRUAudioAnalyzer");
-        if (analyzerCls != nil) {
-            SEL analyzerSel = NSSelectorFromString(@"audioAnalyzerForPID:");
-            if ([analyzerCls respondsToSelector:analyzerSel]) {
-                id analyzer = ((id (*)(id, SEL, int))objc_msgSend)(analyzerCls, analyzerSel, self.currentPID);
-                if (analyzer != nil) {
-                    SEL waveSel = NSSelectorFromString(@"waveformData");
-                    if ([analyzer respondsToSelector:waveSel]) {
-                        id data = ((id (*)(id, SEL))objc_msgSend)(analyzer, waveSel);
-                        levels = [self normalizeLevels:data];
-                    }
-                }
-            }
-        }
-        // 真实频谱回调未到达：按用户要求伪造一组平滑波动电平，驱动波形跳动。
-        if (levels == nil) {
-            levels = [self axs_fakeLevels];
-        }
-        self.currentLevels = levels;
-        if (self.lastInfo != nil) {
-            // 高频轮询只刷电平条，不走全量 applyInfo（避免重复解码封面/重建视图掉帧）。
-            [self.controller axs_refreshMediaLevels:levels];
-        }
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"wave poll exception: %@", e.reason);
-    }
-}
-
-// 伪造 5 段平滑波动电平：低频正弦起伏叠加小幅抖动，夹在 0.15~1.0。
-- (NSArray<NSNumber *> *)axs_fakeLevels {
-    const NSUInteger bands = 5;
-    NSMutableArray<NSNumber *> *out = [NSMutableArray arrayWithCapacity:bands];
-    CGFloat t = (CGFloat)CACurrentMediaTime();
-    for (NSUInteger i = 0; i < bands; i++) {
-        CGFloat wave = 0.5 + 0.30f * sinf(t * 4.0f + (CGFloat)i * 1.3f);
-        CGFloat jitter = ((CGFloat)arc4random_uniform(100) / 100.0f - 0.5f) * 0.06f;
-        CGFloat v = wave + jitter;
-        v = MAX(0.15f, MIN(1.0f, v));
-        [out addObject:@(v)];
-    }
-    return out;
-}
-
-- (NSArray<NSNumber *> *)normalizeLevels:(id)data {
-    if (![data isKindOfClass:[NSArray class]]) return nil;
-    NSMutableArray<NSNumber *> *out = [NSMutableArray array];
-    for (id obj in (NSArray *)data) {
-        if (![obj isKindOfClass:[NSNumber class]]) {
-            [out addObject:@(0.0)];
-            continue;
-        }
-        double v = ((NSNumber *)obj).doubleValue;
-        v = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
-        [out addObject:@(v)];
-    }
-    return out.count > 0 ? out : nil;
 }
 
 #pragma mark - 播放控制
