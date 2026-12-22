@@ -1,4 +1,4 @@
-name: Build Xiaoyu macOS26
+name: Build Xiaoyu macOS fallback
 
 on:
   workflow_dispatch:
@@ -16,8 +16,12 @@ env:
 
 jobs:
   build:
-    name: Build rootless (macOS 26)
-    runs-on: macos-26
+    name: Build rootless (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-15, macos-26]
 
     steps:
       - name: Checkout
@@ -72,6 +76,6 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: packages-rootless-macos26
+          name: packages-rootless-${{ matrix.runner }}
           path: ./packages/*.deb
           if-no-files-found: error
