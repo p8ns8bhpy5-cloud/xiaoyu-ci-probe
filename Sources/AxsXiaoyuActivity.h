@@ -108,7 +108,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) void (^primaryAction)(void);
 @property (nonatomic, copy, nullable) void (^nextAction)(void);
 @property (nonatomic, copy, nullable) void (^previousAction)(void);
-@property (nonatomic, copy, nullable) void (^seekAction)(NSTimeInterval elapsed);
 @property (nonatomic, copy, nullable) void (^quickAction)(void);
 
 @end

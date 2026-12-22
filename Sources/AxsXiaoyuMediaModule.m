@@ -328,7 +328,6 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
     activity.primaryAction = ^{ [weakSelf axs_togglePlayPause]; };
     activity.nextAction = ^{ [weakSelf axs_nextTrack]; };
     activity.previousAction = ^{ [weakSelf axs_previousTrack]; };
-    activity.seekAction = ^(NSTimeInterval elapsed) { [weakSelf axs_seekToElapsed:elapsed]; };
     UIColor *dominant = [self axs_dominantColorFromImage:artwork];
     NSMutableArray *bars = [NSMutableArray array];
     for (NSInteger i = 0; i < 7; i++) {
@@ -465,28 +464,6 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
 }
 
 #pragma mark - 样本对齐辅助
-
-// 拖动进度：通过 MediaRemote 设置播放位置（样本 seekToElapsed）。
-- (void)axs_seekToElapsed:(NSTimeInterval)elapsed {
-    @try {
-        Class cls = NSClassFromString(@"MRMediaRemoteAdapter");
-        id adapter = [cls performSelector:NSSelectorFromString(@"sharedAudioDeviceAdapter")];
-        if (adapter == nil) return;
-        id now = [adapter performSelector:NSSelectorFromString(@"nowPlayingInfo")];
-        if (now == nil) return;
-        id rate = [now objectForKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
-        NSMutableDictionary *info = [now mutableCopy];
-        [info setObject:[NSNumber numberWithDouble:0.0] forKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
-        ((void (*)(id, SEL, id))objc_msgSend)(adapter, NSSelectorFromString(@"setNowPlayingInfo:"), info);
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            NSMutableDictionary *back = [info mutableCopy];
-            [back setObject:rate ?: @(1.0) forKey:@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
-            ((void (*)(id, SEL, id))objc_msgSend)(adapter, NSSelectorFromString(@"setNowPlayingInfo:"), back);
-        });
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"seek failed: %@", e.reason);
-    }
-}
 
 // 封面主色（缩小到 4x4 后取饱和度最高像素，样本主色提取）。
 - (UIColor *)axs_dominantColorFromImage:(UIImage *)image {

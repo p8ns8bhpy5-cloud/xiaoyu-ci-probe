@@ -792,8 +792,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)islandViewDidScrub:(AxsXiaoyuIslandView *)view progress:(CGFloat)progress {
-    AxsXiaoyuActivity *activity = [self currentActivity];
-    if (activity.seekAction && activity.mediaDuration > 0) activity.seekAction(progress * activity.mediaDuration);
+    // 紧凑音乐岛不提供私有进度拖放；保留回调仅避免手势穿透到系统手势。
 }
 
 - (void)islandViewDidStretch:(AxsXiaoyuIslandView *)view offset:(CGFloat)offset {
