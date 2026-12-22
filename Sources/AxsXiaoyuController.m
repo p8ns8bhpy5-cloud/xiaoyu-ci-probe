@@ -408,6 +408,8 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     if (edge & 4) edgeColor = [UIColor systemGreenColor];
     if (edge & 8) edgeColor = [UIColor colorWithRed:0.62 green:0.36 blue:1.0 alpha:1.0];
     [self.island setEdgeColor:edgeColor alpha:(edge != 0) ? opacity : 0.0];
+    BOOL hideBackground = [config axs_xiaoyu_boolForKey:@"hideIslandBackground" defaultValue:NO];
+    [self.island setBodyBackgroundHidden:hideBackground];
 }
 
 - (AxsXiaoyuSize)compactSizeForActivity:(AxsXiaoyuActivity *)activity {

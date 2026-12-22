@@ -46,6 +46,7 @@
     @"hideCallBanner": @YES, \
     @"hideFromCapture": @NO, \
     @"hideIntoNotch": @NO, \
+    @"hideIslandBackground": @NO, \
     @"hideRecordingPill": @YES, \
     @"hideWhenAppActive": @YES, \
     @"highlightAuto": @NO, \

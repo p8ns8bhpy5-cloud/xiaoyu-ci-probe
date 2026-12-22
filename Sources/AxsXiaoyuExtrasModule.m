@@ -579,11 +579,16 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 
 #pragma mark - 解锁 / 问候 / 特殊日
 
-// 锁屏锁头卡：样本锁定态持续显示 lock.fill（无文字），解锁后变为 lock.open.fill「已解锁」。
+// 锁屏常驻锁头：未解锁期间始终显示素材包锁头（居中放大、无文字），与面容三态共用同一 identifier，
+// 进入面容识别时原地切换，不收起不重建。
 - (void)axs_publishLockStateCard {
     if (![self axs_on:@"unlock"]) return;
-    AxsXiaoyuActivity *a = [self axs_activity:@"lockstate" symbol:@"lock.fill" title:@""];
+    AxsXiaoyuActivity *a = [[AxsXiaoyuActivity alloc] init];
+    a.identifier = @"axs.sys.biometric";
+    a.kind = AxsXiaoyuActivityKindBiometric;
+    a.biometricState = 4;
     a.priority = 5;
+    a.title = @"";
     a.staysUntilDismissed = YES;
     a.duration = 0;
     [self axs_publish:a];
@@ -596,9 +601,13 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     axs_xiaoyu_log(@"lockstate changed: locked=%d wasLocked=%d", locked, wasLocked);
     NSString *bioIdent = @"axs.sys.biometric";
     if (locked) {
-        // 重新进入锁屏页面：清掉上一轮面容/解锁卡，恢复锁头卡。
+        // 锁屏页面常驻锁头：新锁屏清掉上一轮成功/识别卡后立即恢复锁头；已锁屏时若卡不在了也补回。
         AxsXiaoyuActivity *cur = [self.controller activityWithIdentifier:bioIdent];
-        if (cur == nil) {
+        if (!wasLocked) {
+            [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
+            [self.controller removeActivityWithIdentifier:bioIdent];
+            [self axs_publishLockStateCard];
+        } else if (cur == nil) {
             [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
             [self axs_publishLockStateCard];
         }

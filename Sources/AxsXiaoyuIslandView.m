@@ -159,7 +159,7 @@
         return;
     }
     CGFloat velocity = MAX(0.2, self.animationSpeed);
-    NSTimeInterval duration = 0.30 / velocity;
+    NSTimeInterval duration = 0.85 / velocity; // 解锁成功后的消失动作放慢，让回缩更从容
     [UIView animateWithDuration:duration delay:0.0 usingSpringWithDamping:1.0 initialSpringVelocity:0.35
         options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
         animations:^{
@@ -267,7 +267,14 @@
     _contentHost.frame = f;
 }
 
-#pragma mark - 边缘高光
+#pragma mark - 边缘高光 / 背景显隐
+
+- (void)setBodyBackgroundHidden:(BOOL)hidden {
+    _body.backgroundColor = hidden ? [UIColor clearColor] : [UIColor blackColor];
+    _edgeLayer.hidden = hidden;
+    _bodyMask.fillColor = hidden ? [UIColor clearColor].CGColor : [UIColor blackColor].CGColor;
+    _body.layer.mask = hidden ? nil : _bodyMask;
+}
 
 - (void)setEdgeColor:(UIColor *)color alpha:(CGFloat)alpha {
     _edgeColor = color;

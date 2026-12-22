@@ -127,6 +127,26 @@
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
+			<key>footerText</key>
+			<string>隐藏岛身黑色背景，仅保留岛上的内容</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>隐藏岛背景</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
+			<key>key</key>
+			<string>hideIslandBackground</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
+		</dict>
+		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>

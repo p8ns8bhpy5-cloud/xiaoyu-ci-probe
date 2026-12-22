@@ -49,6 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setBubbleGlyphs:(NSArray<UIImage *> *)glyphs current:(NSUInteger)index tints:(NSArray<UIColor *> *)tints;
 - (void)setBubbleVisible:(BOOL)visible;
 - (void)setEdgeColor:(nullable UIColor *)color alpha:(CGFloat)alpha;
+- (void)setBodyBackgroundHidden:(BOOL)hidden;
 - (void)setShowsIdleNotch:(BOOL)shows;
 - (void)flashCalibrationWithDuration:(NSTimeInterval)duration;
 - (void)shake;

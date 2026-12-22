@@ -509,10 +509,9 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
 
     axs_xiaoyu_log(@"system module started, nc+darwin observers=%lu", (unsigned long)darwin.count);
 
-    // 初始快照一次，便于探针确认当前音量 / 录屏 / 电池状态。
+    // 初始快照只同步录屏 / 电池状态；音量必须由用户实际按键/滑块触发，启动和注销后不能主动发音量卡。
     dispatch_async(dispatch_get_main_queue(), ^{
         @try {
-            [self axs_publishVolumeSnapshot];
             [self axs_publishRecordingSnapshot];
             [self axs_publishBatterySnapshot];
         } @catch (NSException *e) {
@@ -838,18 +837,18 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     } else if ([note hasSuffix:@"LocalAuthentication.ui.dismissed"]) {
         [self axs_publishBiometricSnapshot:NO];
     } else if ([note isEqualToString:@"com.apple.springboard.lockstate"]) {
-        // 面容三态与解锁共用同一张卡（同一 identifier）：解锁过程不删卡、不重建，避免岛收起后重新弹出。
+        // 锁屏锁头/面容三态共用同一张卡（axs.sys.biometric）：锁屏显隐交给 Extras 的 notify 回调管理。
         BOOL locked = [self axs_deviceIsUILocked];
         if (locked) {
             if (!g_bioLastLocked) {
-                // 真正重新锁屏，或仍在锁屏且没有成功态：清理上一轮识别卡，等下一轮 12 事件重建。
                 g_bioSuccessLatch = NO;
                 g_bioUIState = 0;
                 g_bioOngoing = NO;
-                [self.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"biometric"]];
             }
         } else {
-            // 已进入解锁流程：保留成功卡原标识原地更新，不清除。
+            // 已进入解锁流程/桌面：清掉成功锁存与状态，卡片由 Extras 移除。
+            g_bioSuccessLatch = NO;
+            g_bioUIState = 0;
             g_bioOngoing = NO;
         }
         g_bioLastLocked = locked;
@@ -879,6 +878,17 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleVolume:(NSNotification *)note {
+    NSDictionary *info = [note.userInfo isKindOfClass:[NSDictionary class]] ? note.userInfo : nil;
+    NSString *reason = nil;
+    for (NSString *key in @[@"AVSystemController_AudioVolumeChangeReasonNotificationParameter", @"Reason", @"reason"]) {
+        id v = info[key];
+        if ([v isKindOfClass:[NSString class]]) { reason = (NSString *)v; break; }
+    }
+    // 启动、注销、路由/类别切换也会发这个通知；只有用户明确按键/拖音量条（ExplicitVolumeChange）才上岛。
+    if (reason.length > 0 && ![reason isEqualToString:@"ExplicitVolumeChange"]) {
+        axs_xiaoyu_log(@"sys volume notification ignored (reason=%@)", reason);
+        return;
+    }
     axs_xiaoyu_log(@"sys event: volume changed, userInfo=%@", note.userInfo);
     [self axs_publishVolumeSnapshot];
 }
@@ -1398,11 +1408,22 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         g_bioUIState = 2;
         g_bioOngoing = NO;
         [self axs_publishBiometricState:2 ident:ident];
-        axs_xiaoyu_log(@"bio: not recognised, showing failure state");
+        axs_xiaoyu_log(@"bio: not recognised, showing failure shake");
+        // 失败只抖动反馈一下，随后回到常驻锁头。
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.85 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            AxsXiaoyuSystemModule *ss = weakSelf;
+            if (ss == nil || g_bioUIState != 2) return;
+            if (![ss axs_deviceIsUILocked]) return;
+            g_bioUIState = 0;
+            g_bioOngoing = NO;
+            [ss axs_publishBiometricState:4 ident:ident];
+            axs_xiaoyu_log(@"bio: failure shake done, back to idle lock");
+        });
         return;
     }
-    // 失败态/键盘态下 2、30、3、0 是本轮收尾，不改变画面；其余事件说明系统开始重新识别。
-    if (g_bioUIState == 2 && (event == 2 || event == 30 || event == 3 || event == 0)) return;
+    // 失败抖动展示期间忽略系统紧跟着补发的 30/12 等事件，避免抖动被立刻切走。
+    if (g_bioUIState == 2) return;
     if (event == 12) {
         g_bioUIState = 1;
         g_bioOngoing = YES;
@@ -1463,26 +1484,24 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     activity.biometricState = state;
     activity.priority = 20;
 
-    BOOL persistent = NO;
-    NSTimeInterval expire = 2.6;
+    // 0=面容识别中（呼吸） 1=识别成功（笑脸，2.6s 后慢速上滑消失） 2=识别失败（抖动一下） 4=锁屏常驻锁头
     if (state == 1) {
-        activity.title = @"已解锁";
+        activity.title = @"识别成功";
         activity.tintColor = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0];
-        expire = 2.5;
     } else if (state == 2) {
-        activity.title = @"";
+        activity.title = @"识别失败";
         activity.tintColor = [UIColor systemRedColor];
-        persistent = YES;
-        expire = 0.0;
+    } else if (state == 4) {
+        activity.title = @"";
+        activity.tintColor = [UIColor whiteColor];
     } else {
         activity.title = @"面容识别";
         activity.tintColor = [UIColor whiteColor];
-        expire = 2.6;
     }
-    activity.staysUntilDismissed = persistent;
+    activity.staysUntilDismissed = YES;
     activity.duration = 0;
     [self.controller updateActivity:activity];
-    [self axs_resetExpireTimerForIdentifier:ident expireAfter:persistent ? 0.0 : expire];
+    [self axs_resetExpireTimerForIdentifier:ident expireAfter:0.0];
 }
 
 - (void)axs_publishBiometricSnapshot:(BOOL)presented {
@@ -1497,7 +1516,12 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         [self axs_publishBiometricState:0 ident:ident];
     } else {
         g_bioOngoing = NO;
-        [self.controller removeActivityWithIdentifier:ident];
+        if ([self axs_deviceIsUILocked] && g_bioUIState != 3 && g_bioUIState != 2) {
+            g_bioUIState = 0;
+            [self axs_publishBiometricState:4 ident:ident];
+        } else {
+            [self.controller removeActivityWithIdentifier:ident];
+        }
     }
 }
 
