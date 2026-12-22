@@ -124,6 +124,7 @@
             @catch (NSException *e) { axs_xiaoyu_log(@"module start exception: %@ %@", module.class, e.reason); }
         }
         self.started = YES;
+        if (self.isLocked) [self axs_syncWindowToLockScreen];
         [self reloadLayout];
         [self render];
         axs_xiaoyu_log(@"controller start done: enabled=%d acts=%lu",
@@ -212,6 +213,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
         [self prefsDidChange];
     } else if ([norm hasPrefix:@"com.apple.springboard."]) {
         self.isLocked = [self readLocked];
+        if ([norm isEqualToString:@"com.apple.springboard.lockstate"]) [self axs_syncWindowToLockScreen];
         [self render];
     } else if ([norm isEqualToString:@"com.axs.xiaoyu.calibrate"]) {
         [self.island flashCalibrationWithDuration:2.0];
@@ -265,6 +267,24 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 #pragma mark - 状态
+
+// 锁屏时切到锁屏窗口所在 scene 并输出场景/窗口诊断；解锁后切回带主界面的场景。
+- (void)axs_syncWindowToLockScreen {
+    UIWindow *cover = [AxsXiaoyuWindow axs_xiaoyu_lockScreenWindow];
+    NSMutableString *diag = [NSMutableString stringWithString:@"lock windows:"];
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        for (UIWindow *w in [(UIWindowScene *)scene windows]) {
+            NSString *cls = NSStringFromClass(w.class);
+            if (![cls containsString:@"CoverSheet"] && ![cls containsString:@"LockScreen"] &&
+                ![cls containsString:@"Wallpaper"] && ![cls containsString:@"HomeScreen"] &&
+                ![cls containsString:@"StatusBar"]) continue;
+            [diag appendFormat:@" %@(L%.0f,h%d)", cls, w.windowLevel, w.hidden ? 1 : 0];
+        }
+    }
+    axs_xiaoyu_log(@"%@", diag);
+    if (self.isLocked && cover != nil) [self.window axs_xiaoyu_attachToSceneOfWindow:cover];
+}
 
 - (BOOL)readLocked {
     @try {

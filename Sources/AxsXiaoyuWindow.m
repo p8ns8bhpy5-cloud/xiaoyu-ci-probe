@@ -23,6 +23,38 @@
     return first;
 }
 
+// 锁屏/封面窗口（SBCoverSheetWindow 等）：锁屏显示时把主岛窗口切到它所在的 UIWindowScene，
+// 否则主岛窗口留在桌面 scene 的层级里，锁屏上真机不显示但截图仍能截到。
++ (nullable UIWindow *)axs_xiaoyu_lockScreenWindow {
+    UIWindow *best = nil;
+    CGFloat bestLevel = -CGFLOAT_MAX;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        UIWindowScene *ws = (UIWindowScene *)scene;
+        if (ws.screen != [UIScreen mainScreen]) continue;
+        for (UIWindow *w in ws.windows) {
+            if (w.hidden || w.alpha < 0.05) continue;
+            NSString *cls = NSStringFromClass(w.class);
+            if (![cls containsString:@"CoverSheet"] && ![cls containsString:@"LockScreen"] &&
+                ![cls containsString:@"Wallpaper"]) continue;
+            if (w.windowLevel > bestLevel) { bestLevel = w.windowLevel; best = w; }
+        }
+    }
+    return best;
+}
+
+- (void)axs_xiaoyu_attachToSceneOfWindow:(nullable UIWindow *)target {
+    UIWindowScene *scene = target.windowScene;
+    if (scene == nil || scene == self.windowScene) return;
+    axs_xiaoyu_log(@"island window scene switch: %@ -> %@ (via %@)",
+                   NSStringFromClass(self.windowScene.class), NSStringFromClass(scene.class),
+                   NSStringFromClass(target.class));
+    self.windowScene = scene;
+    self.frame = [UIScreen mainScreen].bounds;
+    self.windowLevel = 1000000000.0;
+    [self setNeedsLayout];
+}
+
 - (instancetype)init {
     UIWindowScene *scene = [AxsXiaoyuWindow axs_xiaoyu_pickScene];
     axs_xiaoyu_log(@"island window init: scene=%@ state=%ld",

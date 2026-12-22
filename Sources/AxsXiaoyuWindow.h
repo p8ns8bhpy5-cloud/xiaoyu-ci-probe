@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface AxsXiaoyuWindow : UIWindow
 
 + (nullable UIWindowScene *)axs_xiaoyu_pickScene;
++ (nullable UIWindow *)axs_xiaoyu_lockScreenWindow;
+- (void)axs_xiaoyu_attachToSceneOfWindow:(nullable UIWindow *)target;
 @property (nonatomic, strong, nullable) AxsXiaoyuIslandView *island;
 @property (nonatomic, copy, nullable) void (^outsideTouchHandler)(void);
 
