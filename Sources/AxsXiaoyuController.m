@@ -636,8 +636,9 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     AxsXiaoyuActivity *activity = [self currentActivity];
     if (activity == nil) return;
     if (activity.kind == AxsXiaoyuActivityKindMedia) {
-        if (direction > 0) { if (activity.nextAction) activity.nextAction(); }
-        else { if (activity.previousAction) activity.previousAction(); }
+        // 右滑上一首、左滑下一首（与常见音乐手势一致）。
+        if (direction > 0) { if (activity.previousAction) activity.previousAction(); }
+        else { if (activity.nextAction) activity.nextAction(); }
         return;
     }
     NSArray *acts = [self visibleActivities];

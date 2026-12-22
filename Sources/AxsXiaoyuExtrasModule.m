@@ -56,6 +56,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     [self axs_registerDarwinObservers];
     [self axs_registerLockStateNotify];
     self.lastLocked = [self axs_isLocked];
+    if (self.lastLocked) [self axs_publishLockStateCard];
     [self axs_registerPolling];
 }
 
@@ -82,6 +83,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     for (NSString *key in pairs) {
         if ([self axs_on:key]) continue;
         [self.controller removeActivityWithIdentifier:[self axs_ident:key]];
+        if ([key isEqualToString:@"unlock"]) [self.controller removeActivityWithIdentifier:[self axs_ident:@"lockstate"]];
     }
 }
 
@@ -577,16 +579,29 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 
 #pragma mark - 解锁 / 问候 / 特殊日
 
+// 锁屏锁头卡：样本锁定态持续显示 lock.fill（无文字），解锁后变为 lock.open.fill「已解锁」。
+- (void)axs_publishLockStateCard {
+    if (![self axs_on:@"unlock"]) return;
+    AxsXiaoyuActivity *a = [self axs_activity:@"lockstate" symbol:@"lock.fill" title:@""];
+    a.priority = 5;
+    a.staysUntilDismissed = YES;
+    a.duration = 0;
+    [self axs_publish:a];
+}
+
 - (void)axs_lockStateChanged {
     BOOL locked = [self axs_isLocked];
     BOOL wasLocked = self.lastLocked;
     self.lastLocked = locked;
+    axs_xiaoyu_log(@"lockstate changed: locked=%d wasLocked=%d", locked, wasLocked);
     if (locked) {
         // 真正重新锁屏（从已解锁变回锁定）才清掉解锁卡；Face ID 成功时 isUILocked 仍为 YES，
-        // 不能误删刚发布的锁屏解锁卡。
+        // 不能误删刚发布的锁屏解锁卡；并重新显示锁屏锁头卡。
         if (!wasLocked) [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
+        [self axs_publishLockStateCard];
         return;
     }
+    [self.controller removeActivityWithIdentifier:[self axs_ident:@"lockstate"]];
     if ([self axs_on:@"unlock"]) {
         AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"已解锁"];
         a.duration = 1.5;

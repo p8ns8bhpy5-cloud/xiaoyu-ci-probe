@@ -30,8 +30,8 @@
     self = scene ? [super initWithWindowScene:scene] : [super initWithFrame:[UIScreen mainScreen].bounds];
     if (self) {
         self.frame = [UIScreen mainScreen].bounds;
-        // 样本 install 0x24f7c：主岛窗口 windowLevel 常量 1e7，远高于锁屏层。
-        self.windowLevel = 10000000.0;
+        // 锁屏 CoverSheet 等系统窗口在部分场景高于 1e7，导致真机锁屏被盖住但截图仍能截到；抬高到 1e9 确保锁屏最上层。
+        self.windowLevel = 1000000000.0;
         self.backgroundColor = [UIColor clearColor];
     }
     return self;
