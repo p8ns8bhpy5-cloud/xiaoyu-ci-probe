@@ -172,8 +172,10 @@
 - (void)layoutCompactMedia:(AxsXiaoyuActivity *)a {
     [self hiddenForExpanded:NO];
     CGRect b = self.bounds;
-    CGFloat h = b.size.height, x = 14.0;
-    CGFloat side = MIN(h - 8.0, 22.0);
+    CGFloat h = b.size.height, w = b.size.width;
+    CGFloat pad = 12.0;
+    CGFloat x = pad;
+    CGFloat side = MIN(h - 8.0, 20.0);
     UIImageView *art = [self viewWithTag:901] ?: [[UIImageView alloc] init];
     art.tag = 901;
     if (art.superview != self) {
@@ -186,7 +188,7 @@
     art.image = a.artwork;
     art.frame = CGRectMake(x, (h - side) * 0.5, side, side);
     art.hidden = (a.artwork == nil);
-    if (a.artwork != nil) x += side + 8.0;
+    if (a.artwork != nil) x += side + 6.0;
     if ([self artGlow] && a.artwork != nil) {
         art.layer.shadowColor = a.tintColor ? a.tintColor.CGColor : [UIColor whiteColor].CGColor;
         art.layer.shadowOpacity = 0.6;
@@ -194,16 +196,21 @@
         art.layer.shadowOffset = CGSizeZero;
     }
 
-    // 波形固定在右侧（歌词/歌名右边），歌名在左、封面之后。
-    CGFloat rightPad = 14.0;
-    CGFloat waveWidth = [self showWave] ? MIN(44.0, MAX(18.0, CGRectGetWidth(b) - x - rightPad - 8.0)) : 0.0;
+    // 波形固定在右侧，歌名/歌词在封面与波形之间（给文字至少留出 24pt，不被波形压住）。
+    BOOL waveOn = [self showWave];
+    CGFloat rightPad = 10.0;
+    CGFloat waveWidth = 0.0;
+    if (waveOn) {
+        CGFloat avail = w - x - rightPad - 5.0 - 24.0;
+        waveWidth = MIN(26.0, MAX(14.0, avail));
+    }
     if (_waveView == nil) {
         _waveView = [[UIView alloc] init];
         _waveView.backgroundColor = [UIColor clearColor];
         [self addSubview:_waveView];
     }
-    _waveView.frame = CGRectMake(CGRectGetMaxX(b) - rightPad - waveWidth, 0.0, waveWidth, h);
-    _waveView.hidden = ![self showWave];
+    _waveView.frame = CGRectMake(w - rightPad - waveWidth, 0.0, waveWidth, h);
+    _waveView.hidden = !waveOn;
 
     UILabel *label = [self viewWithTag:902] ?: [[UILabel alloc] init];
     label.tag = 902;
@@ -211,18 +218,22 @@
         label.translatesAutoresizingMaskIntoConstraints = YES;
         label.textColor = [UIColor whiteColor];
         label.lineBreakMode = NSLineBreakByTruncatingTail;
+        label.clipsToBounds = YES;
         [self addSubview:label];
     }
-    label.font = [AxsXiaoyuContentView xy_fontWithSize:13.0 weight:UIFontWeightSemibold];
+    label.clipsToBounds = YES;
+    label.font = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightSemibold];
     BOOL titleOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"mediaTitle" defaultValue:YES];
     label.text = titleOn ? a.title : nil;
-    CGFloat maxW = MAX(10.0, (_waveView.hidden ? CGRectGetMaxX(b) - rightPad : CGRectGetMinX(_waveView.frame) - 6.0) - x);
+    CGFloat titleEnd = waveOn ? CGRectGetMinX(_waveView.frame) - 4.0 : w - rightPad;
+    CGFloat maxW = MAX(8.0, titleEnd - x);
     CGSize ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
-    if (ts.width > maxW && [AxsXiaoyuContentView xy_shrinkText]) {
-        label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * MAX(0.7, maxW / MAX(1.0, ts.width))];
+    if (ts.width > maxW) {
+        CGFloat scale = MAX(0.75, maxW / MAX(1.0, ts.width));
+        label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * scale];
         ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     }
-    label.frame = CGRectMake(x, (h - ts.height) * 0.5, MIN(maxW, ts.width + 1.0), ts.height + 1.0);
+    label.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
     [self startWave];
 }
 
@@ -256,7 +267,7 @@
     if (levels.count == 0) {
         levels = @[@0.3, @0.6, @0.4, @0.8, @0.5, @0.7, @0.35];
     }
-    CGFloat barW = 2.5, gap = 1.5;
+    CGFloat barW = 2.2, gap = 1.2;
     CGFloat x = 0.0;
     CGFloat maxH = _waveView.bounds.size.height - 10.0;
     for (NSUInteger i = 0; i < levels.count && x < _waveView.bounds.size.width; i++) {

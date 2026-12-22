@@ -797,7 +797,7 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
         @[@"bluetooth", @"bluetooth"],
         @[@"ringer", @"ringer"],
         @[@"focus", @"focus"],
-        @[@"expBiometrics", @"biometric"],
+        @[@"unlock", @"biometric"],
         @[@"charging", @"battery"],
     ];
     for (NSArray<NSString *> *pair in pairs) {
@@ -1332,7 +1332,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     // Face ID 匹配成功：在锁屏（尚未上滑进桌面）就持续显示解锁岛，直到真正解锁后由解锁事件替换为短暂卡片。
     if (event == 4) [self axs_publishLockScreenUnlockActivity];
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
-    if (![self axs_sysEnabled:@"expBiometrics"]) {
+    BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
+    if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) {
         g_bioOngoing = NO;
         [self.controller removeActivityWithIdentifier:ident];
         return;
@@ -1430,7 +1431,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 - (void)axs_publishBiometricSnapshot:(BOOL)presented {
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
-    if (![self axs_sysEnabled:@"expBiometrics"]) {
+    BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
+    if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) {
         [self.controller removeActivityWithIdentifier:ident];
         return;
     }
