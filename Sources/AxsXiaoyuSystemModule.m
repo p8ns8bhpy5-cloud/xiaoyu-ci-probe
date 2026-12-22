@@ -88,6 +88,7 @@ static id g_bioResource = nil;
 static BOOL g_bioOngoing = NO;
 static BOOL g_bioSuccessLatch = NO;
 static NSInteger g_bioUIState = 0; // 0=无 1=识别中 2=识别失败 3=成功
+static BOOL g_bioLastLocked = NO;
 static unsigned long long g_bioLastEvent = 0;
 
 static IMP g_origVolume = NULL;
@@ -835,10 +836,27 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     } else if ([note hasSuffix:@"LocalAuthentication.ui.dismissed"]) {
         [self axs_publishBiometricSnapshot:NO];
     } else if ([note isEqualToString:@"com.apple.springboard.lockstate"]) {
-        g_bioSuccessLatch = NO;
-        g_bioUIState = 0;
-        g_bioOngoing = NO;
-        [self.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"biometric"]];
+        // 面容三态与解锁共用同一张卡（同一 identifier）：解锁过程不删卡、不重建，避免岛收起后重新弹出。
+        BOOL locked = NO;
+        @try {
+            Class cl = NSClassFromString(@"SBLockScreenManager");
+            id mgr = [cl performSelector:NSSelectorFromString(@"sharedInstance")];
+            SEL sel = NSSelectorFromString(@"isUILocked");
+            if ([mgr respondsToSelector:sel]) locked = ((BOOL(*)(id, SEL))[mgr methodForSelector:sel])(mgr, sel);
+        } @catch (NSException *e) {}
+        if (locked) {
+            if (!g_bioLastLocked || !g_bioSuccessLatch) {
+                // 真正重新锁屏，或仍在锁屏且没有成功态：清理上一轮识别卡，等下一轮 12 事件重建。
+                g_bioSuccessLatch = NO;
+                g_bioUIState = 0;
+                g_bioOngoing = NO;
+                [self.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"biometric"]];
+            }
+        } else {
+            // 已进入解锁流程：保留成功卡原标识原地更新，不清除。
+            g_bioOngoing = NO;
+        }
+        g_bioLastLocked = locked;
     }
     // lockstate / hasBlankedScreen / network_change：仅探针，供后续锁屏联动与飞行 / 网络标定。
 }
@@ -1415,6 +1433,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     activity.identifier = ident;
     activity.kind = AxsXiaoyuActivityKindBiometric;
     activity.biometricState = state;
+    activity.priority = 20;
 
     UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:16.0
                                                                                     weight:UIImageSymbolWeightSemibold];

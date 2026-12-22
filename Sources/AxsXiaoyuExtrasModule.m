@@ -594,18 +594,28 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     BOOL wasLocked = self.lastLocked;
     self.lastLocked = locked;
     axs_xiaoyu_log(@"lockstate changed: locked=%d wasLocked=%d", locked, wasLocked);
+    NSString *bioIdent = @"axs.sys.biometric";
     if (locked) {
-        // 真正重新锁屏（从已解锁变回锁定）才清掉解锁卡；Face ID 成功时 isUILocked 仍为 YES，
-        // 不能误删刚发布的锁屏解锁卡；并重新显示锁屏锁头卡。
-        if (!wasLocked) [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
-        [self axs_publishLockStateCard];
+        // 真正重新锁屏（从已解锁变回锁定）才清掉面容/解锁卡；Face ID 成功时 isUILocked 仍为 YES，
+        // 不能误删刚发布的成功卡，也不再塞入新的锁头卡抢当前内容。
+        if (!wasLocked) {
+            [self.controller removeActivityWithIdentifier:bioIdent];
+            [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
+            [self axs_publishLockStateCard];
+        } else {
+            AxsXiaoyuActivity *cur = [self.controller activityWithIdentifier:bioIdent];
+            if (cur.biometricState != 1 && cur.biometricState != 2) [self axs_publishLockStateCard];
+        }
         return;
     }
     [self.controller removeActivityWithIdentifier:[self axs_ident:@"lockstate"]];
     if ([self axs_on:@"unlock"]) {
+        // 与面容识别/成功/失败共用同一 identifier，原地切换为解锁成功图，不重建岛、不收起弹出。
         AxsXiaoyuActivity *a = [self axs_activity:@"unlock" symbol:@"lock.open.fill" title:@"已解锁"];
+        a.identifier = bioIdent;
         a.kind = AxsXiaoyuActivityKindBiometric;
         a.biometricState = 1;
+        a.priority = 20;
         a.tintColor = [UIColor colorWithRed:0.20 green:0.79 blue:0.36 alpha:1.0];
         a.duration = 1.5;
         [self axs_publish:a];
