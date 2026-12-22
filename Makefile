@@ -10,7 +10,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = AxsXiaoyu
 AxsXiaoyu_FILES = $(wildcard Hooks/*.xm Sources/*.m)
 AxsXiaoyu_CFLAGS = -fno-modules -fobjc-arc -I./Headers -I./Sources -Wno-arc-performSelector-leaks -Wno-unused-variable -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations
-AxsXiaoyu_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore CoreGraphics
+AxsXiaoyu_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore CoreGraphics AVFoundation CallKit
 # Logos internal generator：%hook 走 method_setImplementation 纯 runtime 替换，不生成 MSHookMessageEx。
 AxsXiaoyu_LOGOS_DEFAULT_GENERATOR = internal
 # NathanLR + ElleKit 进程内只有 libellekit，没有 CydiaSubstrate.framework：
