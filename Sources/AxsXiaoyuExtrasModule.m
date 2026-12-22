@@ -8,6 +8,7 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <dlfcn.h>
+#import <notify.h>
 
 // 对应样本中独立的活动模块：通话 / 计时 / 手电筒 / App 安装 / 镜像 / 绿点 / Wi‑Fi / 飞行 / 热点 /
 // 旋转锁 / 低电量模式 / 剪贴板 / 解锁问候 / 特殊日 / Shazam / 系统弹窗进刘海。
@@ -27,6 +28,7 @@ typedef void (*AxsXyOrigRotationFn)(id, SEL, id);
 @property (nonatomic, strong) NSDate *callStart;
 @property (nonatomic, assign) BOOL callMuted;
 @property (nonatomic, assign) BOOL lastRotationLocked;
+@property (nonatomic, assign) BOOL lastLocked;
 - (void)axs_handleDarwin:(NSString *)note;
 @end
 
@@ -39,6 +41,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 
 @implementation AxsXiaoyuExtrasModule {
     CFNotificationCenterRef _darwinCenter;
+    int _lockStateToken;
 }
 
 - (void)start {
@@ -51,7 +54,25 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
     [self axs_registerLowPower];
     [self axs_registerClipboard];
     [self axs_registerDarwinObservers];
+    [self axs_registerLockStateNotify];
+    self.lastLocked = [self axs_isLocked];
     [self axs_registerPolling];
+}
+
+// SpringBoard 的 lockstate 是 notify(3) 通知（样本用 notify_register_dispatch），Darwin 中心收不到。
+- (void)axs_registerLockStateNotify {
+    __weak typeof(self) weakSelf = self;
+    int status = notify_register_dispatch("com.apple.springboard.lockstate", &_lockStateToken,
+        dispatch_get_main_queue(), ^(int token) {
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (strongSelf != nil) [strongSelf axs_lockStateChanged];
+        });
+    if (status != NOTIFY_STATUS_OK) {
+        _lockStateToken = -1;
+        axs_xiaoyu_log(@"extras lockstate notify register failed: %u", status);
+    } else {
+        axs_xiaoyu_log(@"extras lockstate notify registered");
+    }
 }
 
 - (void)prefsDidChange {
@@ -65,6 +86,7 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 }
 
 - (void)dealloc {
+    if (_lockStateToken > 0) notify_cancel(_lockStateToken);
     if (_darwinCenter != NULL) {
         CFNotificationCenterRemoveEveryObserver(_darwinCenter, (__bridge const void *)self);
     }
@@ -557,9 +579,12 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
 
 - (void)axs_lockStateChanged {
     BOOL locked = [self axs_isLocked];
+    BOOL wasLocked = self.lastLocked;
+    self.lastLocked = locked;
     if (locked) {
-        // 重新锁屏：清掉锁屏解锁卡，避免下次点亮锁屏还残留。
-        [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
+        // 真正重新锁屏（从已解锁变回锁定）才清掉解锁卡；Face ID 成功时 isUILocked 仍为 YES，
+        // 不能误删刚发布的锁屏解锁卡。
+        if (!wasLocked) [self.controller removeActivityWithIdentifier:[self axs_ident:@"unlock"]];
         return;
     }
     if ([self axs_on:@"unlock"]) {
@@ -567,8 +592,10 @@ static void AxsXyExtrasDarwinHandler(CFNotificationCenterRef center, void *obser
         a.duration = 1.5;
         [self axs_publish:a];
     }
-    [self axs_maybeGreet];
-    [self axs_maybeCelebrate];
+    if (wasLocked) {
+        [self axs_maybeGreet];
+        [self axs_maybeCelebrate];
+    }
 }
 
 - (BOOL)axs_isLocked {

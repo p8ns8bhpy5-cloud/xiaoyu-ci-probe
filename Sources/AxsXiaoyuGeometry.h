@@ -38,6 +38,9 @@ CGFloat AxsXiaoyuCompactSideWidth(AxsXiaoyuLayout layout);
 
 // 紧凑体圆角：Drop Down = max(半高, 20)；Sides = min(半高, 刘海圆角 + 侧宽)。
 CGFloat AxsXiaoyuCompactCornerRadius(AxsXiaoyuLayout layout);
+// 圆润度系数 0..1 与展开态圆角（同样随圆润度变化）。
+CGFloat AxsXiaoyuRoundnessFactor(AxsXiaoyuLayout layout);
+CGFloat AxsXiaoyuExpandedCornerRadius(AxsXiaoyuLayout layout, CGFloat height);
 
 // 展开卡宽度 = 屏宽 - 2 × expandedMargin（最小 20；iPad 上限 420）。
 CGFloat AxsXiaoyuExpandedWidth(AxsXiaoyuLayout layout);

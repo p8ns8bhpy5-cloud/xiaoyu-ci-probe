@@ -498,7 +498,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     AxsXiaoyuContentView *content = [self contentViewForActivity:activity];
     [content configureWithActivity:activity];
     CGFloat height = [content expandedHeight];
-    [self.island setBodySize:CGSizeMake(AxsXiaoyuExpandedWidth(self.layout), height) radius:34.0 animated:animated completion:nil];
+    [self.island setBodySize:CGSizeMake(AxsXiaoyuExpandedWidth(self.layout), height) radius:AxsXiaoyuExpandedCornerRadius(self.layout, height) animated:animated completion:nil];
     [content setExpanded:YES];
     if (content.superview == nil) [self.island presentContentView:content];
     self.currentContentView = content;

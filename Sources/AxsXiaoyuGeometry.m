@@ -78,13 +78,22 @@ CGFloat AxsXiaoyuCompactSideWidth(AxsXiaoyuLayout layout) {
     return MAX(0.0, width);
 }
 
+// 圆润度系数（0..1）：由 notchRadius 反推圆润度*刘海圆润度，0 为直角，1 为满圆角胶囊。
+CGFloat AxsXiaoyuRoundnessFactor(AxsXiaoyuLayout layout) {
+    CGFloat base = layout.notchHeight * 0.5;
+    if (base <= 0.001) return 1.0;
+    return MAX(0.0, MIN(1.0, layout.notchRadius / base));
+}
+
 CGFloat AxsXiaoyuCompactCornerRadius(AxsXiaoyuLayout layout) {
     AxsXiaoyuSize size = AxsXiaoyuCompactBodySize(layout);
     CGFloat half = size.height * 0.5;
-    if (layout.compactStyle == 1) {
-        return MIN(half, layout.notchRadius + AxsXiaoyuCompactSideWidth(layout));
-    }
-    return MAX(20.0, half);
+    return MIN(half, half * AxsXiaoyuRoundnessFactor(layout));
+}
+
+CGFloat AxsXiaoyuExpandedCornerRadius(AxsXiaoyuLayout layout, CGFloat height) {
+    CGFloat half = MAX(0.0, height) * 0.5;
+    return MIN(half, 34.0 * AxsXiaoyuRoundnessFactor(layout));
 }
 
 CGFloat AxsXiaoyuExpandedWidth(AxsXiaoyuLayout layout) {

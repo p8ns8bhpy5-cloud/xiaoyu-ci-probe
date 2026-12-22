@@ -194,15 +194,16 @@
         art.layer.shadowOffset = CGSizeZero;
     }
 
-    CGFloat waveWidth = MIN(44.0, CGRectGetWidth(b) - x - 14.0);
+    // 波形固定在右侧（歌词/歌名右边），歌名在左、封面之后。
+    CGFloat rightPad = 14.0;
+    CGFloat waveWidth = [self showWave] ? MIN(44.0, MAX(18.0, CGRectGetWidth(b) - x - rightPad - 8.0)) : 0.0;
     if (_waveView == nil) {
         _waveView = [[UIView alloc] init];
         _waveView.backgroundColor = [UIColor clearColor];
         [self addSubview:_waveView];
     }
-    _waveView.frame = CGRectMake(x, 0.0, waveWidth, h);
+    _waveView.frame = CGRectMake(CGRectGetMaxX(b) - rightPad - waveWidth, 0.0, waveWidth, h);
     _waveView.hidden = ![self showWave];
-    if ([self showWave]) x += waveWidth + 6.0;
 
     UILabel *label = [self viewWithTag:902] ?: [[UILabel alloc] init];
     label.tag = 902;
@@ -215,7 +216,7 @@
     label.font = [AxsXiaoyuContentView xy_fontWithSize:13.0 weight:UIFontWeightSemibold];
     BOOL titleOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"mediaTitle" defaultValue:YES];
     label.text = titleOn ? a.title : nil;
-    CGFloat maxW = CGRectGetMaxX(b) - 14.0 - x;
+    CGFloat maxW = MAX(10.0, (_waveView.hidden ? CGRectGetMaxX(b) - rightPad : CGRectGetMinX(_waveView.frame) - 6.0) - x);
     CGSize ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     if (ts.width > maxW && [AxsXiaoyuContentView xy_shrinkText]) {
         label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * MAX(0.7, maxW / MAX(1.0, ts.width))];
