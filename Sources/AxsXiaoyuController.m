@@ -46,6 +46,7 @@
 @property (nonatomic, strong) UIImpactFeedbackGenerator *hapticGenerator;
 @property (nonatomic, assign) BOOL captureHidden;
 @property (nonatomic, assign) BOOL started;
+@property (nonatomic, assign) BOOL collapsingToIdle;
 @end
 
 @implementation AxsXiaoyuController {
@@ -410,6 +411,13 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (AxsXiaoyuSize)compactSizeForActivity:(AxsXiaoyuActivity *)activity {
     AxsXiaoyuSize size = AxsXiaoyuCompactBodySize(self.layout);
+    if (activity.kind == AxsXiaoyuActivityKindBiometric) {
+        // iOS 17/18 风格：面容识别/成功/失败/密码页时岛变成居中的圆角方形，结束后收回胶囊。
+        CGFloat sqW = MAX(92.0, MIN(108.0, self.layout.notchWidth * 0.79));
+        size.width = sqW;
+        size.height = self.layout.notchHeight + 74.0;
+        return size;
+    }
 
     if (activity.text.length > 0 && size.width < 120.0 && self.layout.compactStyle == 1) {
         // Sides 样式带文字时按样本 keptSideForActivity 放宽一侧宽度。
@@ -423,6 +431,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 
 - (void)updateActivity:(AxsXiaoyuActivity *)activity {
     if (activity == nil || activity.identifier == nil) return;
+    self.collapsingToIdle = NO;
     BOOL isNew = NO;
     NSUInteger newIndex = 0;
     @synchronized (self.mutableActivities) {
@@ -448,13 +457,36 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)removeActivityWithIdentifier:(NSString *)identifier {
+    __block BOOL removedBio = NO;
     @synchronized (self.mutableActivities) {
         NSIndexSet *indexes = [self.mutableActivities indexesOfObjectsPassingTest:^BOOL(AxsXiaoyuActivity *a, NSUInteger idx, BOOL *stop) {
+            if ([a.identifier isEqualToString:identifier] && a.kind == AxsXiaoyuActivityKindBiometric) removedBio = YES;
             return [a.identifier isEqualToString:identifier];
         }];
         [self.mutableActivities removeObjectsAtIndexes:indexes];
     }
     if (self.currentIndex >= self.mutableActivities.count) self.currentIndex = 0;
+    // 面容方形卡结束：先在锁屏上做视频同款“方形收回胶囊”动画，再隐藏，不直接硬闪没。
+    if (removedBio && self.mutableActivities.count == 0 && self.isLocked && self.window != nil && !self.window.hidden) {
+        self.collapsingToIdle = YES;
+        CGSize pill = CGSizeMake(self.layout.notchWidth, self.layout.notchHeight + self.layout.chinHeight);
+        CGFloat r = self.layout.notchRadius + 6.0;
+        [self.island presentContentView:nil];
+        [self.island setBodySize:pill radius:r animated:YES completion:nil];
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.42 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            AxsXiaoyuController *ss = weakSelf;
+            if (ss == nil || !ss.collapsingToIdle) return;
+            ss.collapsingToIdle = NO;
+            if (ss.mutableActivities.count == 0 && ss.isLocked) {
+                ss.window.hidden = YES;
+                [ss.island setBodyVisible:NO];
+            } else {
+                [ss render];
+            }
+        });
+        return;
+    }
     [self render];
 }
 
@@ -500,6 +532,7 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     BOOL hideIntoNotch = [config axs_xiaoyu_boolForKey:@"hideIntoNotch" defaultValue:NO];
     BOOL idleNotch = (virtualNotch && virtualIdle) || hideIntoNotch;
     if (!enabled || self.captureHidden || acts.count == 0) {
+        if (self.collapsingToIdle && acts.count == 0) return;
         if (!enabled || self.captureHidden || !(idleNotch || self.previewing)) {
             self.window.hidden = YES;
             [self.island setBodyVisible:NO];
@@ -550,7 +583,8 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     self.expanded = NO;
     self.island.expanded = NO;
     [self.island setBodyVisible:YES];
-    [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:animated completion:nil];
+    BOOL bioAnimate = (activity.kind == AxsXiaoyuActivityKindBiometric);
+    [self.island setBodySize:CGSizeMake(size.width, size.height) radius:radius animated:(animated || bioAnimate) completion:nil];
     AxsXiaoyuContentView *content = [self contentViewForActivity:activity];
     content.expanded = NO;
     [content configureWithActivity:activity];

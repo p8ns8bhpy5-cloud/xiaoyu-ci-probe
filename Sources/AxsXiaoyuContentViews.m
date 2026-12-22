@@ -416,69 +416,83 @@
 - (void)bounce;
 @end
 
-static NSArray *AxsXiaoyuOrbSpinValues(CGFloat tilt) {
-    NSMutableArray *arr = [NSMutableArray arrayWithCapacity:25];
-    for (NSInteger i = 0; i <= 24; i++) {
-        CGFloat angle = (CGFloat)i / 24.0 * M_PI * 2.0;
-        CATransform3D t = CATransform3DIdentity;
-        t.m34 = -0.035;
-        t = CATransform3DRotate(t, tilt, 1.0, 0.0, 0.0);
-        t = CATransform3DRotate(t, angle, 0.0, 1.0, 0.0);
-        t = CATransform3DRotate(t, tilt * 0.5, 0.0, 0.0, 1.0);
-        [arr addObject:[NSValue valueWithCATransform3D:t]];
-    }
-    return arr;
+static CATransform3D AxsXiaoyuOrbTransform(CGFloat angle) {
+    CATransform3D t = CATransform3DIdentity;
+    t.m34 = -1.0 / 72.0;
+    t = CATransform3DRotate(t, angle, 0.0, 1.0, 0.0);
+    return t;
 }
 
 @implementation AxsXiaoyuBiometricContentView {
     UIImageView *_bioIcon;
-    UIImageView *_checkIcon;
     UILabel *_bioLabel;
     NSInteger _bioState;
     UIView *_orbView;
-    CAShapeLayer *_orbRing;
-    CAShapeLayer *_orbRing2;
-    CAShapeLayer *_orbCore;
+    UIView *_orbGroup;
+    CAShapeLayer *_orbRingA;
+    CAShapeLayer *_orbRingB;
+    CAShapeLayer *_orbGlow;
+    CAShapeLayer *_checkLayer;
 }
 
 - (void)axs_buildBioSubviewsIfNeeded {
     if (_bioIcon != nil) return;
+    // 还原原版慢放：黑色方形岛内先出现绿色发光双环绕轴旋转，随后收成一个圆环，圆环内对勾逐笔画出。
     _orbView = [[UIView alloc] init];
     _orbView.userInteractionEnabled = NO;
     _orbView.hidden = YES;
-    _orbCore = [CAShapeLayer layer];
-    _orbCore.fillColor = [UIColor colorWithRed:0.22 green:1.0 blue:0.55 alpha:0.18].CGColor;
-    [_orbView.layer addSublayer:_orbCore];
-    _orbRing = [CAShapeLayer layer];
-    _orbRing.fillColor = [UIColor clearColor].CGColor;
-    _orbRing.strokeColor = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0].CGColor;
-    _orbRing.lineWidth = 2.1;
-    _orbRing.lineCap = kCALineCapRound;
-    _orbRing.shadowColor = [UIColor colorWithRed:0.20 green:1.0 blue:0.50 alpha:1.0].CGColor;
-    _orbRing.shadowOpacity = 1.0;
-    _orbRing.shadowRadius = 3.0;
-    _orbRing.shadowOffset = CGSizeZero;
-    [_orbView.layer addSublayer:_orbRing];
-    _orbRing2 = [CAShapeLayer layer];
-    _orbRing2.fillColor = [UIColor clearColor].CGColor;
-    _orbRing2.strokeColor = [UIColor colorWithRed:0.20 green:0.90 blue:0.46 alpha:0.55].CGColor;
-    _orbRing2.lineWidth = 1.0;
-    [_orbView.layer addSublayer:_orbRing2];
-    [self addSubview:_orbView];
+    CATransform3D persp = CATransform3DIdentity;
+    persp.m34 = -1.0 / 72.0;
+    _orbView.layer.sublayerTransform = persp;
+    _orbGlow = [CAShapeLayer layer];
+    _orbGlow.fillColor = [UIColor colorWithRed:0.10 green:0.65 blue:0.34 alpha:0.16].CGColor;
+    [_orbView.layer addSublayer:_orbGlow];
+    _orbGroup = [[UIView alloc] init];
+    _orbGroup.userInteractionEnabled = NO;
+    _orbGroup.layer.sublayerTransform = persp;
+    [_orbView addSubview:_orbGroup];
+    _orbRingA = [CAShapeLayer layer];
+    _orbRingA.fillColor = [UIColor clearColor].CGColor;
+    _orbRingA.strokeColor = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0].CGColor;
+    _orbRingA.lineWidth = 1.8;
+    _orbRingA.lineCap = kCALineCapRound;
+    _orbRingA.shadowColor = [UIColor colorWithRed:0.18 green:0.95 blue:0.48 alpha:1.0].CGColor;
+    _orbRingA.shadowOpacity = 0.95;
+    _orbRingA.shadowRadius = 3.0;
+    _orbRingA.shadowOffset = CGSizeZero;
+    [_orbGroup.layer addSublayer:_orbRingA];
+    _orbRingB = [CAShapeLayer layer];
+    _orbRingB.fillColor = [UIColor clearColor].CGColor;
+    _orbRingB.strokeColor = [UIColor colorWithRed:0.16 green:0.78 blue:0.42 alpha:0.85].CGColor;
+    _orbRingB.lineWidth = 1.3;
+    _orbRingB.lineCap = kCALineCapRound;
+    _orbRingB.shadowColor = [UIColor colorWithRed:0.15 green:0.85 blue:0.44 alpha:0.8].CGColor;
+    _orbRingB.shadowOpacity = 0.8;
+    _orbRingB.shadowRadius = 2.5;
+    _orbRingB.shadowOffset = CGSizeZero;
+    [_orbGroup.layer addSublayer:_orbRingB];
+    _checkLayer = [CAShapeLayer layer];
+    _checkLayer.fillColor = [UIColor clearColor].CGColor;
+    _checkLayer.strokeColor = [UIColor colorWithRed:0.27 green:1.0 blue:0.58 alpha:1.0].CGColor;
+    _checkLayer.lineWidth = 2.3;
+    _checkLayer.lineCap = kCALineCapRound;
+    _checkLayer.lineJoin = kCALineJoinRound;
+    _checkLayer.shadowColor = [UIColor colorWithRed:0.18 green:0.95 blue:0.48 alpha:1.0].CGColor;
+    _checkLayer.shadowOpacity = 0.9;
+    _checkLayer.shadowRadius = 2.2;
+    _checkLayer.shadowOffset = CGSizeZero;
+    _checkLayer.strokeEnd = 0.0;
+    _checkLayer.hidden = YES;
+    [_orbView.layer addSublayer:_checkLayer];
 
     _bioIcon = [[UIImageView alloc] init];
     _bioIcon.contentMode = UIViewContentModeScaleAspectFit;
     _bioIcon.tag = 903;
     [self addSubview:_bioIcon];
-    _checkIcon = [[UIImageView alloc] init];
-    _checkIcon.contentMode = UIViewContentModeScaleAspectFit;
-    _checkIcon.image = [UIImage systemImageNamed:@"checkmark"];
-    _checkIcon.tintColor = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0];
-    [self addSubview:_checkIcon];
     _bioLabel = [[UILabel alloc] init];
-    _bioLabel.textAlignment = NSTextAlignmentCenter;
-    _bioLabel.lineBreakMode = NSLineBreakByClipping;
+    _bioLabel.hidden = YES;
     [self addSubview:_bioLabel];
+    [self addSubview:_orbView];
 }
 
 - (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
@@ -489,105 +503,121 @@ static NSArray *AxsXiaoyuOrbSpinValues(CGFloat tilt) {
     _bioState = state;
 
     [_bioIcon.layer removeAllAnimations];
-    [_checkIcon.layer removeAllAnimations];
-    [_bioLabel.layer removeAllAnimations];
     [_orbView.layer removeAllAnimations];
-    [_orbRing removeAllAnimations];
-    [_orbRing2 removeAllAnimations];
+    [_orbGroup.layer removeAllAnimations];
+    [_orbRingA removeAllAnimations];
+    [_orbRingB removeAllAnimations];
+    [_checkLayer removeAllAnimations];
     _bioIcon.transform = CGAffineTransformIdentity;
-    _checkIcon.transform = CGAffineTransformIdentity;
-    _bioLabel.transform = CGAffineTransformIdentity;
     _orbView.transform = CGAffineTransformIdentity;
     _orbView.layer.transform = CATransform3DIdentity;
+    _orbView.alpha = 1.0;
+    _orbGroup.layer.transform = CATransform3DIdentity;
+    _orbRingA.transform = CATransform3DIdentity;
+    _orbRingB.transform = CATransform3DIdentity;
+    _checkLayer.path = nil;
+    _checkLayer.strokeEnd = 0.0;
+    _checkLayer.hidden = YES;
 
-    UIColor *white = [UIColor whiteColor];
-    UIColor *green = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0];
+    UIColor *green = [UIColor colorWithRed:0.27 green:1.0 blue:0.58 alpha:1.0];
     UIColor *red = [UIColor systemRedColor];
-
     _bioIcon.hidden = YES;
-    _checkIcon.hidden = YES;
     _orbView.hidden = YES;
-    _bioLabel.hidden = (state == 2 || state == 3);
+    _bioLabel.hidden = YES;
 
     if (state == 0) {
         _orbView.hidden = NO;
-        _orbRing.strokeColor = green.CGColor;
-        _orbRing.shadowColor = green.CGColor;
-        _orbRing.lineWidth = 2.1;
-        _orbRing.opacity = 1.0;
-        _orbRing2.hidden = NO;
-        _orbRing2.opacity = 0.7;
-        _orbCore.hidden = NO;
-        _bioLabel.text = activity.title.length ? activity.title : @"面容识别";
-        _bioLabel.textColor = white;
-        // 绿色发光圆环带透视做 3D 翻转旋转 + 外环呼吸，模拟 iOS 17/18 扫描光球。
-        CAKeyframeAnimation *spin = [CAKeyframeAnimation animationWithKeyPath:@"transform"];
-        spin.values = AxsXiaoyuOrbSpinValues(0.38);
-        spin.duration = 1.25;
+        _orbRingA.hidden = NO;
+        _orbRingB.hidden = NO;
+        _orbGlow.hidden = NO;
+        _orbRingA.strokeColor = green.CGColor;
+        _orbRingA.shadowColor = green.CGColor;
+        _orbRingB.strokeColor = [UIColor colorWithRed:0.16 green:0.78 blue:0.42 alpha:0.85].CGColor;
+        // 从中心淡入放大出现，再进入持续绕轴旋转。
+        _orbView.alpha = 0.0;
+        CABasicAnimation *appear = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+        appear.fromValue = @0.30; appear.toValue = @1.0; appear.duration = 0.28;
+        appear.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+        [_orbView.layer addAnimation:appear forKey:@"bio.appear"];
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        fade.fromValue = @0.0; fade.toValue = @1.0; fade.duration = 0.25;
+        [_orbView.layer addAnimation:fade forKey:@"bio.fadein"];
+        _orbView.alpha = 1.0;
+        CABasicAnimation *spin = [CABasicAnimation animationWithKeyPath:@"transform"];
+        spin.fromValue = [NSValue valueWithCATransform3D:AxsXiaoyuOrbTransform(0.0)];
+        spin.toValue = [NSValue valueWithCATransform3D:AxsXiaoyuOrbTransform(M_PI * 2.0)];
+        spin.duration = 1.15;
         spin.repeatCount = HUGE_VALF;
         spin.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
-        [_orbRing addAnimation:spin forKey:@"bio.orbspin"];
-        CAKeyframeAnimation *spin2 = [CAKeyframeAnimation animationWithKeyPath:@"transform"];
-        spin2.values = AxsXiaoyuOrbSpinValues(-0.28);
-        spin2.duration = 1.55;
-        spin2.repeatCount = HUGE_VALF;
-        spin2.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
-        [_orbRing2 addAnimation:spin2 forKey:@"bio.orbspin2"];
-        CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
-        breathe.fromValue = @0.90; breathe.toValue = @1.12;
-        breathe.duration = 0.85; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
-        breathe.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-        [_orbView.layer addAnimation:breathe forKey:@"bio.breathe"];
+        [_orbGroup.layer addAnimation:spin forKey:@"bio.orbspin"];
+        // 两个环分别倾斜交叉，透视下形成原版慢放里的双环发光球。
+        _orbRingA.transform = CATransform3DRotate(CATransform3DIdentity, 0.92, 1.0, 0.0, 0.0);
+        _orbRingB.transform = CATransform3DRotate(CATransform3DIdentity, -0.92, 1.0, 0.0, 0.0);
+        _orbRingB.transform = CATransform3DRotate(_orbRingB.transform, M_PI_2, 0.0, 1.0, 0.0);
+        CABasicAnimation *drift = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+        drift.fromValue = @(-0.25); drift.toValue = @(0.25);
+        drift.duration = 0.9; drift.autoreverses = YES; drift.repeatCount = HUGE_VALF;
+        [_orbGroup.layer addAnimation:drift forKey:@"bio.drift"];
     } else if (state == 1) {
-        // 成功：光环原地收成完整圆环，内部对勾弹入；与识别态同一视图连续过渡。
+        // 成功：双环收成正面完整圆环，对勾在圆环内逐笔画出，岛保持方形不收起。
         _orbView.hidden = NO;
-        _orbRing.strokeColor = green.CGColor;
-        _orbRing.shadowColor = green.CGColor;
-        _orbRing.lineWidth = 1.9;
-        _orbRing.opacity = 1.0;
-        _orbRing2.hidden = YES;
-        _orbCore.hidden = YES;
-        _checkIcon.hidden = NO;
-        _checkIcon.tintColor = green;
-        _bioLabel.text = activity.title.length ? activity.title : @"已解锁";
-        _bioLabel.textColor = green;
+        _orbGroup.hidden = NO;
+        _orbRingA.hidden = NO;
+        _orbRingB.hidden = YES;
+        _orbGlow.hidden = YES;
+        _checkLayer.hidden = NO;
+        _orbRingA.transform = CATransform3DIdentity;
+        _orbGroup.layer.transform = CATransform3DIdentity;
+        _orbRingA.strokeColor = green.CGColor;
+        _orbRingA.shadowColor = green.CGColor;
         CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-        pop.values = @[@0.55, @1.22, @0.94, @1.06, @1.0];
-        pop.keyTimes = @[@0.0, @0.35, @0.6, @0.82, @1.0];
-        pop.duration = 0.5;
+        pop.values = @[@0.82, @1.08, @0.98, @1.0];
+        pop.keyTimes = @[@0.0, @0.4, @0.75, @1.0];
+        pop.duration = 0.32;
         pop.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
-        [_orbView.layer addAnimation:pop forKey:@"bio.pop"];
-        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
-        fade.fromValue = @0.0; fade.toValue = @1.0; fade.duration = 0.22;
-        [_checkIcon.layer addAnimation:fade forKey:@"bio.checkfade"];
-        CAKeyframeAnimation *cp = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-        cp.values = @[@0.3, @1.18, @0.96, @1.0];
-        cp.keyTimes = @[@0.0, @0.55, @0.82, @1.0];
-        cp.duration = 0.45;
-        [_checkIcon.layer addAnimation:cp forKey:@"bio.checkpop"];
+        [_orbView.layer addAnimation:pop forKey:@"bio.ringpop"];
+        // 对勾路径：先点后两段笔划。
+        _checkLayer.path = [self axs_checkPathInRect:_orbView.bounds].CGPath;
+        _checkLayer.strokeEnd = 1.0;
+        CABasicAnimation *draw = [CABasicAnimation animationWithKeyPath:@"strokeEnd"];
+        draw.fromValue = @0.0; draw.toValue = @1.0;
+        draw.duration = 0.38;
+        draw.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+        [_checkLayer addAnimation:draw forKey:@"bio.checkdraw"];
+        if (oldState == 0) {
+            CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+            fade.fromValue = @0.0; fade.toValue = @1.0; fade.duration = 0.12;
+            [_checkLayer addAnimation:fade forKey:@"bio.checkfade"];
+        }
     } else if (state == 2) {
-        // 失败：仅红色 faceid 图标，左右抖动 + 一次错误震动。
         _bioIcon.hidden = NO;
-        _bioIcon.image = [UIImage systemImageNamed:@"faceid"] ?: activity.icon;
+        _bioIcon.image = [UIImage systemImageNamed:@"faceid"];
         _bioIcon.tintColor = red;
         CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
-        shake.values = @[@0, @-9, @9, @-7, @7, @-4, @4, @0];
-        shake.duration = 0.5;
+        shake.values = @[@0, @-8, @8, @-6, @6, @-3, @3, @0];
+        shake.duration = 0.45;
         [_bioIcon.layer addAnimation:shake forKey:@"bio.shake"];
-        CAKeyframeAnimation *pulse = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-        pulse.values = @[@1.18, @0.94, @1.06, @1.0];
-        pulse.duration = 0.5;
-        [_bioIcon.layer addAnimation:pulse forKey:@"bio.failpulse"];
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        fade.fromValue = @0.1; fade.toValue = @1.0; fade.duration = 0.18;
+        [_bioIcon.layer addAnimation:fade forKey:@"bio.failfade"];
     } else {
-        // state3：已切到密码键盘页面，仅显示键盘图标。
         _bioIcon.hidden = NO;
         _bioIcon.image = [UIImage systemImageNamed:@"keyboard.fill"] ?: [UIImage systemImageNamed:@"keyboard"];
-        _bioIcon.tintColor = white;
+        _bioIcon.tintColor = [UIColor whiteColor];
         CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
         fade.fromValue = @0.1; fade.toValue = @1.0; fade.duration = 0.2;
         [_bioIcon.layer addAnimation:fade forKey:@"bio.kbfade"];
     }
     [self setNeedsLayout];
+}
+
+- (UIBezierPath *)axs_checkPathInRect:(CGRect)rect {
+    CGFloat w = rect.size.width, h = rect.size.height;
+    UIBezierPath *p = [UIBezierPath bezierPath];
+    [p moveToPoint:CGPointMake(w * 0.315, h * 0.50)];
+    [p addLineToPoint:CGPointMake(w * 0.445, h * 0.635)];
+    [p addLineToPoint:CGPointMake(w * 0.705, h * 0.365)];
+    return p;
 }
 
 - (void)setExpanded:(BOOL)expanded {
@@ -602,59 +632,44 @@ static NSArray *AxsXiaoyuOrbSpinValues(CGFloat tilt) {
     return _bioIcon.layer ?: self.layer;
 }
 
-- (void)startPulse {
-    if (_orbView == nil) return;
-    CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
-    breathe.fromValue = @0.90; breathe.toValue = @1.12;
-    breathe.duration = 0.85; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
-    [_orbView.layer addAnimation:breathe forKey:@"bio.breathe"];
-}
+- (void)startPulse { }
 
 - (void)bounce {
     CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-    pop.values = @[@0.55, @1.22, @0.94, @1.06, @1.0];
-    pop.keyTimes = @[@0.0, @0.35, @0.6, @0.82, @1.0];
-    pop.duration = 0.5;
-    [_orbView.layer addAnimation:pop forKey:@"bio.pop"];
+    pop.values = @[@0.82, @1.08, @0.98, @1.0];
+    pop.duration = 0.32;
+    [_orbView.layer addAnimation:pop forKey:@"bio.ringpop"];
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (self.expanded) return;
     [self xy_setBaseCompactHidden:YES];
+    _bioLabel.hidden = YES;
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
-    CGFloat iconSide = MIN(h - 8.0, 18.0);
-    CGFloat pad = 14.0;
-    CGFloat x = pad;
-    BOOL centered = (_bioState == 2 || _bioState == 3);
-    if (centered) x = (w - iconSide) * 0.5;
-    CGRect iconFrame = CGRectMake(x, (h - iconSide) * 0.5, iconSide, iconSide);
-    _bioIcon.frame = iconFrame;
-    _orbView.frame = iconFrame;
-    CGPoint c = CGPointMake(iconSide * 0.5, iconSide * 0.5);
-    CGFloat r = iconSide * 0.36;
-    _orbRing.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - r, c.y - r, r * 2.0, r * 2.0)].CGPath;
-    _orbRing.frame = _orbView.bounds;
-    _orbRing.position = c;
-    CGFloat r2 = r * 0.68;
-    _orbRing2.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - r2, c.y - r2, r2 * 2.0, r2 * 2.0)].CGPath;
-    _orbRing2.frame = _orbView.bounds;
-    _orbRing2.position = c;
-    CGFloat cr = iconSide * 0.13;
-    _orbCore.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - cr, c.y - cr, cr * 2.0, cr * 2.0)].CGPath;
-    _orbCore.frame = _orbView.bounds;
-    _orbCore.position = c;
-    _checkIcon.frame = _orbView.frame;
-    if (centered) {
-        _bioLabel.hidden = YES;
-        return;
-    }
-    x += iconSide + 6.0;
-    _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:14.0 weight:UIFontWeightSemibold];
-    CGSize ts = [_bioLabel.text sizeWithAttributes:@{NSFontAttributeName: _bioLabel.font}];
-    CGFloat maxW = MAX(8.0, w - x - pad);
-    _bioLabel.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
+    CGFloat side = MIN(w, h);
+    CGFloat orbSide = side * 0.74;
+    _orbView.frame = CGRectMake((w - orbSide) * 0.5, (h - orbSide) * 0.5, orbSide, orbSide);
+    _orbGroup.frame = _orbView.bounds;
+    CGPoint c = CGPointMake(orbSide * 0.5, orbSide * 0.5);
+    CGFloat r = orbSide * 0.40;
+    UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - r, c.y - r, r * 2.0, r * 2.0)];
+    _orbGlow.path = circle.CGPath;
+    _orbGlow.frame = _orbView.bounds;
+    _orbGlow.position = c;
+    CGFloat r2 = orbSide * 0.34;
+    _orbRingA.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - r2, c.y - r2, r2 * 2.0, r2 * 2.0)].CGPath;
+    _orbRingA.frame = _orbGroup.bounds;
+    _orbRingA.position = c;
+    _orbRingB.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - r2 * 1.05, c.y - r2 * 1.05, r2 * 2.1, r2 * 2.1)].CGPath;
+    _orbRingB.frame = _orbGroup.bounds;
+    _orbRingB.position = c;
+    _checkLayer.frame = _orbView.bounds;
+    if (_bioState == 1) _checkLayer.path = [self axs_checkPathInRect:_orbView.bounds].CGPath;
+    // 失败/密码页图标：居中放大到方形卡片中部。
+    CGFloat iconSide = MIN(side * 0.42, 34.0);
+    _bioIcon.frame = CGRectMake((w - iconSide) * 0.5, (h - iconSide) * 0.5, iconSide, iconSide);
 }
 
 @end
