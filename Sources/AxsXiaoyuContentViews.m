@@ -15,7 +15,8 @@
 @implementation AxsXiaoyuMediaContentView {
     CAGradientLayer *_compactProgressGradient;
     NSTimer *_progressTimer;
-    NSString *_lastLyric;
+    NSTimer *_lyricTimer;
+    CGFloat _lyricScrollX;
     NSTimeInterval _baselineElapsed;
     NSTimeInterval _baselineTime;
     UIImageView *_bigArt;
@@ -78,7 +79,7 @@
 
 - (void)hiddenForExpanded:(BOOL)expanded {
     if (!expanded) [self xy_setBaseCompactHidden:YES];
-    for (NSInteger tag = 901; tag <= 904; tag++) {
+    for (NSInteger tag = 901; tag <= 905; tag++) {
         [self viewWithTag:tag].hidden = expanded;
     }
     if (_bigArt != nil) {
@@ -92,6 +93,7 @@
     [super setExpanded:expanded];
     if (expanded) {
         [self stopProgressTimer];
+        [self stopLyricTimer];
         [self buildExpandedMediaIfNeeded];
     }
     [self hiddenForExpanded:expanded];
@@ -207,38 +209,82 @@
         }
     }
 
-    UILabel *label = [self viewWithTag:902] ?: [[UILabel alloc] init];
-    label.tag = 902;
-    if (label.superview != self) {
-        label.translatesAutoresizingMaskIntoConstraints = YES;
-        label.textColor = [UIColor whiteColor];
-        label.lineBreakMode = NSLineBreakByTruncatingTail;
-        label.clipsToBounds = YES;
-        [self addSubview:label];
+    self.clipsToBounds = YES;
+
+    UILabel *oldLabel = [self viewWithTag:902] ?: [[UILabel alloc] init];
+    UILabel *newLabel = [self viewWithTag:905] ?: [[UILabel alloc] init];
+    oldLabel.tag = 902;
+    newLabel.tag = 905;
+    for (UILabel *label in @[oldLabel, newLabel]) {
+        if (label.superview != self) {
+            label.translatesAutoresizingMaskIntoConstraints = YES;
+            label.textColor = [UIColor whiteColor];
+            label.lineBreakMode = NSLineBreakByClipping;
+            label.clipsToBounds = NO;
+            [self addSubview:label];
+        }
     }
     NSString *lyric = a.lyric.length > 0 ? a.lyric : (a.title.length > 0 ? a.title : a.subtitle);
-    BOOL lyricChanged = ![label.text isEqualToString:lyric];
-    if (lyricChanged && label.text.length > 0) {
-        [UIView transitionWithView:label duration:0.28 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent animations:^{
-            label.text = lyric;
-        } completion:nil];
+    if (![newLabel.text isEqualToString:lyric]) {
+        if (newLabel.text.length > 0) {
+            oldLabel.text = newLabel.text;
+            oldLabel.alpha = 1.0;
+            oldLabel.hidden = NO;
+            newLabel.text = lyric;
+            newLabel.alpha = 0.0;
+            [UIView animateWithDuration:0.28 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+                oldLabel.alpha = 0.0;
+                newLabel.alpha = 1.0;
+            } completion:nil];
+        } else {
+            oldLabel.text = nil;
+            oldLabel.hidden = YES;
+            newLabel.text = lyric;
+            newLabel.alpha = 1.0;
+        }
+        _lyricScrollX = 0.0;
     }
-    label.text = lyric;
-    _lastLyric = lyric;
-    label.font = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightSemibold];
+
+    UIFont *lyricFont = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightSemibold];
+    oldLabel.font = lyricFont;
+    newLabel.font = lyricFont;
 
     CGFloat maxW = MAX(20.0, w - rightPad - x);
-    CGSize ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
-    if (ts.width > maxW) {
-        CGFloat scale = MAX(0.75, maxW / MAX(1.0, ts.width));
-        label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * scale];
-        ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
-    }
-    CGFloat artBottom = a.artwork != nil ? CGRectGetMaxY(art.frame) : h - 6.0;
-    CGFloat labelY = MAX(2.0, artBottom - ts.height);
-    label.frame = CGRectMake(x, labelY, maxW, ts.height + 1.0);
+    CGSize oldSize = [oldLabel.text sizeWithAttributes:@{NSFontAttributeName: lyricFont}];
+    CGSize newSize = [newLabel.text sizeWithAttributes:@{NSFontAttributeName: lyricFont}];
+    CGFloat gap = 18.0;
+    BOOL showOld = !oldLabel.hidden && oldLabel.text.length > 0;
+    CGFloat oldW = showOld ? oldSize.width : 0.0;
+    CGFloat newW = newSize.width;
+    CGFloat totalW = showOld ? oldW + gap + newW : newW;
 
-    // 歌词上方的荧光渐变进度线：跟随当前播放进度。
+    CGFloat labelH = MAX(15.0, newSize.height + 1.0);
+    CGRect lyricRect = CGRectMake(x, 4.0, maxW, labelH);
+    if (totalW <= maxW) {
+        _lyricScrollX = 0.0;
+        oldLabel.frame = CGRectMake(lyricRect.origin.x, lyricRect.origin.y, oldW, labelH);
+        newLabel.frame = CGRectMake(lyricRect.origin.x + (showOld ? oldW + gap : 0.0), lyricRect.origin.y, newW, labelH);
+        [self stopLyricTimer];
+    } else {
+        CGFloat offset = _lyricScrollX;
+        if (showOld && offset >= oldW + gap) {
+            oldLabel.hidden = YES;
+            showOld = NO;
+            offset = 0.0;
+            _lyricScrollX = 0.0;
+        }
+        oldLabel.frame = CGRectMake(lyricRect.origin.x - offset, lyricRect.origin.y, oldW, labelH);
+        CGFloat newX = lyricRect.origin.x + (showOld ? oldW + gap : 0.0) - offset;
+        if (!showOld && newX + newW <= lyricRect.origin.x) {
+            offset = 0.0;
+            _lyricScrollX = 0.0;
+            newX = lyricRect.origin.x;
+        }
+        newLabel.frame = CGRectMake(newX, lyricRect.origin.y, newW, labelH);
+        [self startLyricTimer];
+    }
+
+    // 荧光渐变进度线放在歌词下方：跟随当前播放进度。
     UIView *track = [self viewWithTag:903] ?: [[UIView alloc] init];
     track.tag = 903;
     if (track.superview != self) {
@@ -260,7 +306,7 @@
         _compactProgressGradient.endPoint = CGPointMake(1.0, 0.5);
         [fill.layer addSublayer:_compactProgressGradient];
     }
-    CGFloat lineY = MAX(2.0, CGRectGetMinY(label.frame) - 4.0);
+    CGFloat lineY = MIN(CGRectGetMaxY(lyricRect) + 2.0, h - 3.5);
     track.frame = CGRectMake(x, lineY, maxW, 1.5);
     NSTimeInterval elapsed = a.mediaElapsed;
     if (a.playing && a.mediaDuration > 0.0) {
@@ -305,8 +351,25 @@
     _progressTimer = nil;
 }
 
+- (void)startLyricTimer {
+    if (_lyricTimer != nil) return;
+    __weak typeof(self) weakSelf = self;
+    _lyricTimer = [NSTimer scheduledTimerWithTimeInterval:0.08 repeats:YES block:^(NSTimer *timer) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (strongSelf == nil) return;
+        strongSelf->_lyricScrollX += 2.2;
+        [strongSelf setNeedsLayout];
+    }];
+}
+
+- (void)stopLyricTimer {
+    [_lyricTimer invalidate];
+    _lyricTimer = nil;
+}
+
 - (void)dealloc {
     [self stopProgressTimer];
+    [self stopLyricTimer];
 }
 
 @end
