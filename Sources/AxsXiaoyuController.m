@@ -824,13 +824,30 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 }
 
 - (void)openApplication:(NSString *)bundle {
-    @try {
-        Class cls = NSClassFromString(@"LSApplicationWorkspace");
-        id ws = [cls performSelector:NSSelectorFromString(@"defaultWorkspace")];
-        [ws performSelector:NSSelectorFromString(@"openApplicationWithBundleID:") withObject:bundle];
-    } @catch (NSException *e) {
-        axs_xiaoyu_log(@"openApplication failed: %@", e.reason);
-    }
+    if (![bundle isKindOfClass:[NSString class]] || bundle.length == 0) return;
+    NSString *bid = [bundle copy];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.03 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        @try {
+            Class cls = NSClassFromString(@"LSApplicationWorkspace");
+            if (cls == Nil) { axs_xiaoyu_log(@"openApplication: workspace class missing"); return; }
+            id ws = ((id (*)(id, SEL))objc_msgSend)(cls, NSSelectorFromString(@"defaultWorkspace"));
+            if (ws == nil) { axs_xiaoyu_log(@"openApplication: workspace nil for %@", bid); return; }
+
+            SEL openSel = NSSelectorFromString(@"openApplicationWithBundleID:");
+            if ([ws respondsToSelector:openSel]) {
+                ((BOOL (*)(id, SEL, NSString *))objc_msgSend)(ws, openSel, bid);
+                axs_xiaoyu_log(@"openApplication requested: %@", bid);
+                return;
+            }
+            SEL launchSel = NSSelectorFromString(@"launchApplicationWithIdentifier:suspended:");
+            if ([ws respondsToSelector:launchSel]) {
+                ((BOOL (*)(id, SEL, NSString *, BOOL))objc_msgSend)(ws, launchSel, bid, NO);
+                axs_xiaoyu_log(@"openApplication requested (launch): %@", bid);
+            }
+        } @catch (NSException *e) {
+            axs_xiaoyu_log(@"openApplication failed: %@", e.reason);
+        }
+    });
 }
 
 #pragma mark - 状态栏淡出

@@ -713,29 +713,90 @@ static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *a
 - (void)axs_nextTrack { [self axs_sendMRCommand:4]; }
 - (void)axs_previousTrack { [self axs_sendMRCommand:5]; }
 
-// 经 SBMediaController 取当前播放 App 的 bundleID（样本 fallbackBundleIdentifierRizz 实证链路），
-// 供长按拉起音乐 App 用。
+// 从应用代理/应用对象上取 bundleID；私有对象类型在不同 iOS 版本间会变，逐项校验返回类型。
+- (NSString *)axs_bundleStringFromProxy:(id)proxy {
+    if (proxy == nil) return nil;
+    NSArray<NSString *> *selectors = @[@"bundleIdentifier", @"bundleID", @"applicationBundleIdentifier"];
+    for (NSString *name in selectors) {
+        SEL sel = NSSelectorFromString(name);
+        if (![proxy respondsToSelector:sel]) continue;
+        id value = ((id (*)(id, SEL))objc_msgSend)(proxy, sel);
+        if ([value isKindOfClass:[NSString class]] && [(NSString *)value length] > 0) {
+            return (NSString *)value;
+        }
+    }
+    return nil;
+}
+
+// MR PID 兜底：LSApplicationWorkspace / SBApplicationController 都可能暴露 PID 查询。
+- (NSString *)axs_bundleStringFromPID:(int)pid {
+    if (pid <= 0) return nil;
+    @try {
+        Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
+        if (wsClass != Nil) {
+            SEL sharedSel = NSSelectorFromString(@"defaultWorkspace");
+            if ([wsClass respondsToSelector:sharedSel]) {
+                id ws = ((id (*)(id, SEL))objc_msgSend)(wsClass, sharedSel);
+                if (ws != nil) {
+                    for (NSString *name in @[@"applicationWithPid:", @"applicationForPID:"]) {
+                        SEL sel = NSSelectorFromString(name);
+                        if (![ws respondsToSelector:sel]) continue;
+                        id proxy = ((id (*)(id, SEL, int))objc_msgSend)(ws, sel, pid);
+                        NSString *bid = [self axs_bundleStringFromProxy:proxy];
+                        if (bid.length > 0) return bid;
+                    }
+                }
+            }
+        }
+        Class sbClass = NSClassFromString(@"SBApplicationController");
+        if (sbClass != Nil) {
+            SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+            if ([sbClass respondsToSelector:sharedSel]) {
+                id ctrl = ((id (*)(id, SEL))objc_msgSend)(sbClass, sharedSel);
+                if (ctrl != nil) {
+                    for (NSString *name in @[@"applicationWithPID:", @"applicationForPID:", @"applicationWithPid:"]) {
+                        SEL sel = NSSelectorFromString(name);
+                        if (![ctrl respondsToSelector:sel]) continue;
+                        id app = ((id (*)(id, SEL, int))objc_msgSend)(ctrl, sel, pid);
+                        NSString *bid = [self axs_bundleStringFromProxy:app];
+                        if (bid.length > 0) return bid;
+                    }
+                }
+            }
+        }
+    } @catch (NSException *e) {
+        axs_xiaoyu_log(@"media bundle PID probe exception: %@", e.reason);
+    }
+    return nil;
+}
+
+// 经 SBMediaController 取当前播放 App 的 bundleID；失败时按 MR PID 兜底，供长按拉起音乐 App 用。
 - (NSString *)axs_currentMediaBundleID {
     @try {
         Class mc = NSClassFromString(@"SBMediaController");
-        if (mc == Nil) return nil;
-        SEL sharedSel = NSSelectorFromString(@"sharedInstance");
-        if (![mc respondsToSelector:sharedSel]) return nil;
-        id ctrl = ((id (*)(id, SEL))objc_msgSend)(mc, sharedSel);
-        if (ctrl == nil) return nil;
-        SEL appSel = NSSelectorFromString(@"nowPlayingApplication");
-        if (![ctrl respondsToSelector:appSel]) return nil;
-        id app = ((id (*)(id, SEL))objc_msgSend)(ctrl, appSel);
-        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
-        if (app != nil && [app respondsToSelector:bidSel]) {
-            NSString *bid = ((id (*)(id, SEL))objc_msgSend)(app, bidSel);
-            axs_xiaoyu_log(@"media bundle via SBMediaController: %@", bid);
-            return [bid isKindOfClass:[NSString class]] ? bid : nil;
+        if (mc != Nil) {
+            SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+            if ([mc respondsToSelector:sharedSel]) {
+                id ctrl = ((id (*)(id, SEL))objc_msgSend)(mc, sharedSel);
+                if (ctrl != nil) {
+                    SEL appSel = NSSelectorFromString(@"nowPlayingApplication");
+                    if ([ctrl respondsToSelector:appSel]) {
+                        id app = ((id (*)(id, SEL))objc_msgSend)(ctrl, appSel);
+                        NSString *bid = [self axs_bundleStringFromProxy:app];
+                        if (bid.length > 0) {
+                            axs_xiaoyu_log(@"media bundle via SBMediaController: %@", bid);
+                            return bid;
+                        }
+                    }
+                }
+            }
         }
     } @catch (NSException *e) {
         axs_xiaoyu_log(@"media bundle probe exception: %@", e.reason);
     }
-    return nil;
+    NSString *bid = [self axs_bundleStringFromPID:self.currentPID];
+    if (bid.length > 0) axs_xiaoyu_log(@"media bundle via PID %d: %@", self.currentPID, bid);
+    return bid;
 }
 
 #pragma mark - 样本对齐辅助

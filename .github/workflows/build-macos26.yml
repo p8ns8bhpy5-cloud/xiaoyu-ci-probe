@@ -16,14 +16,15 @@ env:
 
 jobs:
   build:
-    name: Build rootless (${{ matrix.runner }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15-intel, macos-15, macos-26]
+    name: Build rootless (macos-15, Xcode 16.4)
+    runs-on: macos-15
 
     steps:
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.4'
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -35,7 +36,7 @@ jobs:
 
       - name: Bump Package Version
         run: |
-          VERSION="5.2.0-33"
+          VERSION="5.2.0-34"
           echo "Using version: $VERSION"
           sed -i '' "s/^Version: .*/Version: ${VERSION}/" control
           echo "package_version=${VERSION}" >> "$GITHUB_OUTPUT"
@@ -76,6 +77,6 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: packages-rootless-${{ matrix.runner }}
+          name: packages-rootless-macos-15
           path: ./packages/*.deb
           if-no-files-found: error
