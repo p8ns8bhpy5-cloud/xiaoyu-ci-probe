@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lld-21 llvm-21-tools xz-utils dpkg-dev || \
-            sudo apt-get install -y -qq lld llvm-tools xz-utils dpkg-dev
+          sudo apt-get install -y -qq llvm-21-tools xz-utils dpkg-dev || \
+            sudo apt-get install -y -qq llvm-tools xz-utils dpkg-dev
           mkdir -p "$THEOS/sdks"
           if [ ! -d "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
             STAGE="$(mktemp -d)"
@@ -48,13 +48,15 @@ jobs:
           LLVM=/usr/lib/llvm-21/bin
           [ -d "$LLVM" ] || LLVM=/usr/lib/llvm-20/bin
           test -x "$LLVM/clang"
-          test -x "$LLVM/ld64.lld"
+          test -x "$GITHUB_WORKSPACE/tools/ld64/bin/ld"
+          test -f "$GITHUB_WORKSPACE/tools/ld64/lib/libtapi.so.8svn"
           ln -sf /usr/bin/clang "$TOOL/clang"
           ln -sf /usr/bin/clang++ "$TOOL/clang++"
           ln -sf "$LLVM/llvm-lipo" "$TOOL/lipo"
           ln -sf "$LLVM/llvm-ar" "$TOOL/ar"
           ln -sf "$LLVM/llvm-strip" "$TOOL/strip"
-          ln -sf "$LLVM/ld64.lld" "$TOOL/arm64-apple-darwin14-ld"
+          ln -sf "$GITHUB_WORKSPACE/tools/ld64/bin/ld" "$TOOL/arm64-apple-darwin14-ld"
+          ln -sf "$GITHUB_WORKSPACE/tools/ld64/bin/ld" "$TOOL/ld"
           ln -sf /usr/bin/clang "$TOOL/arm64-apple-darwin14-clang"
           ln -sf /usr/bin/clang++ "$TOOL/arm64-apple-darwin14-clang++"
           ln -sf "$LLVM/llvm-lipo" "$TOOL/arm64-apple-darwin14-lipo"
@@ -62,6 +64,7 @@ jobs:
           ln -sf "$GITHUB_WORKSPACE/tools/ldid" "$TOOL/ldid"
           echo "$THEOS/bin" >> "$GITHUB_PATH"
           echo "$TOOL" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/tools/ld64/lib" >> "$GITHUB_ENV"
 
       - name: Bump Package Version
         run: |
@@ -73,8 +76,7 @@ jobs:
           set -euo pipefail
           make clean THEOS_PACKAGE_SCHEME=rootless
           make package THEOS_PACKAGE_SCHEME=rootless \
-            TARGET=iphone:clang:16.5:17.0 \
-            ADDITIONAL_LDFLAGS="-fuse-ld=lld"
+            TARGET=iphone:clang:16.5:17.0
           find ./packages -name "*.deb" -type f
 
       - name: Upload Artifacts
