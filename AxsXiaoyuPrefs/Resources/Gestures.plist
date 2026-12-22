@@ -5,144 +5,130 @@
 	<key>items</key>
 	<array>
 		<dict>
-			<key>footerText</key>
-			<string>点击即可查看</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>点击即可查看</string>
 			<key>label</key>
 			<string>空闲的刘海</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>点击刘海查看</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>notchPeek</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>点击刘海查看</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>dsSymbol</key>
-			<string>hand.point.up.left.fill</string>
 			<key>detail</key>
 			<string>AxsXiaoyuHoldGestureController</string>
 			<key>dsColor</key>
 			<string>#FF9F0A</string>
+			<key>dsSymbol</key>
+			<string>hand.point.up.left.fill</string>
 			<key>id</key>
 			<string>holdGesture</string>
 			<key>label</key>
 			<string>长按手势</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>上滑关闭</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>上滑关闭</string>
 			<key>label</key>
 			<string>刘海</string>
 		</dict>
 		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>点击波形播放/暂停</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.axs.xiaoyu</string>
-			<key>key</key>
-			<string>tapWaveform</string>
 			<key>PostNotification</key>
 			<string>com.axs.xiaoyu/prefs</string>
-		</dict>
-		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>上滑关闭</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>swipeUpDismiss</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>上滑关闭</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>打开来源应用</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>打开来源应用</string>
 			<key>label</key>
 			<string>点击展开的刘海</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>通话：打开通话界面</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>tapCallOpensApp</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>通话：打开通话界面</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>音乐：打开应用</string>
 			<key>default</key>
 			<false/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>tapMediaOpensApp</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>音乐：打开应用</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>保持展开的时长</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>保持展开的时长</string>
 			<key>label</key>
 			<string>展开的刘海</string>
 		</dict>
 		<dict>
-			<key>label</key>
-			<string>自动折叠延迟</string>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>自动折叠延迟</string>
 		</dict>
 		<dict>
-			<key>showValue</key>
-			<true/>
-			<key>min</key>
-			<real>0.5</real>
-			<key>defaults</key>
-			<string>com.axs.xiaoyu</string>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>5.0</real>
+			<key>defaults</key>
+			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>autoCollapseDelay</string>
 			<key>max</key>
 			<real>120.0</real>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
-			<key>default</key>
-			<real>5.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>showValue</key>
+			<true/>
 		</dict>
 	</array>
 	<key>title</key>

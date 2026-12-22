@@ -60,7 +60,6 @@
     @"landscapeStyle": @1, \
     @"lowPower": @YES, \
     @"media": @YES, \
-    @"mediaTitle": @YES, \
     @"minimizeDelay": @3.0, \
     @"mirroring": @YES, \
     @"missedCalls": @YES, \
@@ -86,7 +85,6 @@
     @"swipeUpDismiss": @YES, \
     @"tapCallOpensApp": @NO, \
     @"tapMediaOpensApp": @NO, \
-    @"tapWaveform": @YES, \
     @"timer": @YES, \
     @"unlock": @YES, \
     @"unlockRealOnly": @YES, \

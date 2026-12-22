@@ -2,6 +2,7 @@
 #import "AxsXiaoyuConfig.h"
 #import <objc/runtime.h>
 #import <objc/message.h>
+#import <QuartzCore/QuartzCore.h>
 
 // ---------------------------------------------------------------------------
 // 音乐（对应样本 DSMediaContentView）：紧凑 = 封面 + 波形 + 歌名；
@@ -12,8 +13,11 @@
 @end
 
 @implementation AxsXiaoyuMediaContentView {
-    UIView *_waveView;
-    CADisplayLink *_link;
+    CAGradientLayer *_compactProgressGradient;
+    NSTimer *_progressTimer;
+    NSString *_lastLyric;
+    NSTimeInterval _baselineElapsed;
+    NSTimeInterval _baselineTime;
     UIImageView *_bigArt;
     UILabel *_expTitle;
     UILabel *_artist;
@@ -74,8 +78,7 @@
 
 - (void)hiddenForExpanded:(BOOL)expanded {
     if (!expanded) [self xy_setBaseCompactHidden:YES];
-    _waveView.hidden = expanded || ![self showWave];
-    for (NSInteger tag = 901; tag <= 902; tag++) {
+    for (NSInteger tag = 901; tag <= 904; tag++) {
         [self viewWithTag:tag].hidden = expanded;
     }
     if (_bigArt != nil) {
@@ -88,7 +91,7 @@
 - (void)setExpanded:(BOOL)expanded {
     [super setExpanded:expanded];
     if (expanded) {
-        [self stopWave];
+        [self stopProgressTimer];
         [self buildExpandedMediaIfNeeded];
     }
     [self hiddenForExpanded:expanded];
@@ -97,6 +100,8 @@
 
 - (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
     [super configureWithActivity:activity];
+    _baselineElapsed = activity.mediaElapsed;
+    _baselineTime = CACurrentMediaTime();
     if (self.expanded) {
         [self buildExpandedMediaIfNeeded];
         [self updateExpandedMedia:activity];
@@ -176,8 +181,10 @@
     CGRect b = self.bounds;
     CGFloat h = b.size.height, w = b.size.width;
     CGFloat pad = 12.0;
+    CGFloat rightPad = 10.0;
     CGFloat x = pad;
     CGFloat side = MIN(h - 8.0, 20.0);
+
     UIImageView *art = [self viewWithTag:901] ?: [[UIImageView alloc] init];
     art.tag = 901;
     if (art.superview != self) {
@@ -190,29 +197,15 @@
     art.image = a.artwork;
     art.frame = CGRectMake(x, (h - side) * 0.5, side, side);
     art.hidden = (a.artwork == nil);
-    if (a.artwork != nil) x += side + 6.0;
-    if ([self artGlow] && a.artwork != nil) {
-        art.layer.shadowColor = a.tintColor ? a.tintColor.CGColor : [UIColor whiteColor].CGColor;
-        art.layer.shadowOpacity = 0.6;
-        art.layer.shadowRadius = 6.0;
-        art.layer.shadowOffset = CGSizeZero;
+    if (a.artwork != nil) {
+        x += side + 6.0;
+        if ([self artGlow]) {
+            art.layer.shadowColor = a.tintColor ? a.tintColor.CGColor : [UIColor whiteColor].CGColor;
+            art.layer.shadowOpacity = 0.6;
+            art.layer.shadowRadius = 6.0;
+            art.layer.shadowOffset = CGSizeZero;
+        }
     }
-
-    // 波形固定在右侧，歌名/歌词在封面与波形之间（给文字至少留出 24pt，不被波形压住）。
-    BOOL waveOn = [self showWave];
-    CGFloat rightPad = 10.0;
-    CGFloat waveWidth = 0.0;
-    if (waveOn) {
-        CGFloat avail = w - x - rightPad - 5.0 - 24.0;
-        waveWidth = MIN(26.0, MAX(14.0, avail));
-    }
-    if (_waveView == nil) {
-        _waveView = [[UIView alloc] init];
-        _waveView.backgroundColor = [UIColor clearColor];
-        [self addSubview:_waveView];
-    }
-    _waveView.frame = CGRectMake(w - rightPad - waveWidth, 0.0, waveWidth, h);
-    _waveView.hidden = !waveOn;
 
     UILabel *label = [self viewWithTag:902] ?: [[UILabel alloc] init];
     label.tag = 902;
@@ -223,73 +216,97 @@
         label.clipsToBounds = YES;
         [self addSubview:label];
     }
-    label.clipsToBounds = YES;
+    NSString *lyric = a.lyric.length > 0 ? a.lyric : (a.title.length > 0 ? a.title : a.subtitle);
+    BOOL lyricChanged = ![label.text isEqualToString:lyric];
+    if (lyricChanged && label.text.length > 0) {
+        [UIView transitionWithView:label duration:0.28 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent animations:^{
+            label.text = lyric;
+        } completion:nil];
+    }
+    label.text = lyric;
+    _lastLyric = lyric;
     label.font = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightSemibold];
-    BOOL titleOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"mediaTitle" defaultValue:YES];
-    label.text = titleOn ? a.title : nil;
-    CGFloat titleEnd = waveOn ? CGRectGetMinX(_waveView.frame) - 4.0 : w - rightPad;
-    CGFloat maxW = MAX(8.0, titleEnd - x);
+
+    CGFloat maxW = MAX(20.0, w - rightPad - x);
     CGSize ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     if (ts.width > maxW) {
         CGFloat scale = MAX(0.75, maxW / MAX(1.0, ts.width));
         label.font = [UIFont fontWithDescriptor:label.font.fontDescriptor size:label.font.pointSize * scale];
         ts = [label.text sizeWithAttributes:@{NSFontAttributeName: label.font}];
     }
-    label.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
-    [self startWave];
-}
+    CGFloat artBottom = a.artwork != nil ? CGRectGetMaxY(art.frame) : h - 6.0;
+    CGFloat labelY = MAX(2.0, artBottom - ts.height);
+    label.frame = CGRectMake(x, labelY, maxW, ts.height + 1.0);
 
-- (BOOL)showWave {
-    return [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"tapWaveform" defaultValue:YES];
+    // 歌词上方的荧光渐变进度线：跟随当前播放进度。
+    UIView *track = [self viewWithTag:903] ?: [[UIView alloc] init];
+    track.tag = 903;
+    if (track.superview != self) {
+        track.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.18];
+        track.layer.cornerRadius = 0.75;
+        track.clipsToBounds = YES;
+        track.translatesAutoresizingMaskIntoConstraints = YES;
+        [self addSubview:track];
+    }
+    UIView *fill = [self viewWithTag:904] ?: [[UIView alloc] init];
+    fill.tag = 904;
+    if (fill.superview != track) {
+        fill.backgroundColor = [UIColor clearColor];
+        fill.layer.cornerRadius = 0.75;
+        fill.translatesAutoresizingMaskIntoConstraints = YES;
+        [track addSubview:fill];
+        _compactProgressGradient = [CAGradientLayer layer];
+        _compactProgressGradient.startPoint = CGPointMake(0.0, 0.5);
+        _compactProgressGradient.endPoint = CGPointMake(1.0, 0.5);
+        [fill.layer addSublayer:_compactProgressGradient];
+    }
+    CGFloat lineY = MAX(2.0, CGRectGetMinY(label.frame) - 4.0);
+    track.frame = CGRectMake(x, lineY, maxW, 1.5);
+    NSTimeInterval elapsed = a.mediaElapsed;
+    if (a.playing && a.mediaDuration > 0.0) {
+        elapsed = _baselineElapsed + (CACurrentMediaTime() - _baselineTime) * MAX(0.0, a.mediaRate);
+    }
+    CGFloat progress = (a.mediaDuration > 0.0) ? MIN(1.0, MAX(0.0, elapsed / a.mediaDuration)) : 0.0;
+    CGFloat fillW = maxW * progress;
+    fill.frame = CGRectMake(0.0, 0.0, fillW, 1.5);
+    _compactProgressGradient.frame = fill.bounds;
+    UIColor *glow = a.tintColor ?: [UIColor whiteColor];
+    _compactProgressGradient.colors = @[
+        (__bridge id)glow.CGColor,
+        (__bridge id)[UIColor whiteColor].CGColor,
+    ];
+    _compactProgressGradient.locations = @[@0.0, @1.0];
+    track.layer.shadowColor = glow.CGColor;
+    track.layer.shadowOpacity = 0.35;
+    track.layer.shadowRadius = 3.0;
+    track.layer.shadowOffset = CGSizeZero;
+
+    if (a.playing && a.mediaDuration > 0.0) {
+        [self startProgressTimer];
+    } else {
+        [self stopProgressTimer];
+    }
 }
 
 - (BOOL)artGlow {
     return [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"musicGlow" defaultValue:YES];
 }
 
-- (void)startWave {
-    if (_link != nil || _waveView == nil || _waveView.hidden || self.expanded) return;
-    _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(waveTick:)];
-    [_link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+- (void)startProgressTimer {
+    if (_progressTimer != nil) return;
+    __weak typeof(self) weakSelf = self;
+    _progressTimer = [NSTimer scheduledTimerWithTimeInterval:0.3 repeats:YES block:^(NSTimer *timer) {
+        [weakSelf setNeedsLayout];
+    }];
 }
 
-- (void)stopWave {
-    [_link invalidate];
-    _link = nil;
-}
-
-- (void)waveTick:(CADisplayLink *)link {
-    [self drawWave];
-}
-
-- (void)drawWave {
-    if (_waveView.hidden) return;
-    [_waveView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
-    NSArray<NSNumber *> *levels = self.activity.audioLevels;
-    if (levels.count == 0) {
-        levels = @[@0.3, @0.6, @0.4, @0.8, @0.5, @0.7, @0.35];
-    }
-    CGFloat barW = 2.2, gap = 1.2;
-    CGFloat x = 0.0;
-    CGFloat maxH = _waveView.bounds.size.height - 10.0;
-    for (NSUInteger i = 0; i < levels.count && x < _waveView.bounds.size.width; i++) {
-        CGFloat v = MIN(1.0, MAX(0.08, levels[i].floatValue));
-        if (self.activity.playing) v = MIN(1.0, v + 0.08 * sin([self linkTime:i]));
-        CGFloat hh = MAX(3.0, v * maxH);
-        UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(x, (maxH - hh) * 0.5 + 5.0, barW, hh)];
-        bar.backgroundColor = self.activity.barColors.count > i ? self.activity.barColors[i % self.activity.barColors.count] : [UIColor whiteColor];
-        bar.layer.cornerRadius = barW * 0.5;
-        [_waveView addSubview:bar];
-        x += barW + gap;
-    }
-}
-
-- (NSTimeInterval)linkTime:(NSUInteger)i {
-    return CACurrentMediaTime() * 6.0 + i * 0.9;
+- (void)stopProgressTimer {
+    [_progressTimer invalidate];
+    _progressTimer = nil;
 }
 
 - (void)dealloc {
-    [_link invalidate];
+    [self stopProgressTimer];
 }
 
 @end

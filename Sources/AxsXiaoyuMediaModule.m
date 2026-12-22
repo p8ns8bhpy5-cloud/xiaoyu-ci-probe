@@ -274,6 +274,20 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     return best;
 }
 
+static BOOL axs_stringEquals(NSString *a, NSString *b) {
+    if (a.length == 0 || b.length == 0) return NO;
+    return [a localizedCaseInsensitiveCompare:b] == NSOrderedSame;
+}
+
+// MediaRemote 的 Title 在播放后常被当前歌词行覆盖；排除歌名/艺人/专辑/署名行后，剩余文本即歌词。
+static NSString *axs_lyricFromTitle(NSString *title, NSString *song, NSString *artist, NSString *album) {
+    NSString *lyric = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (lyric.length == 0 || axs_isLyricCredit(lyric)) return nil;
+    if (axs_stringEquals(lyric, song) || axs_stringEquals(lyric, artist) || axs_stringEquals(lyric, album)) return nil;
+    if ([lyric containsString:@"暂无歌词"] || [lyric containsString:@"lyrics"]) return nil;
+    return lyric;
+}
+
 - (void)applyInfo:(NSDictionary *)info playing:(BOOL)playing {
     // 探针：持续标定 Title/Artist/Album 真实值（值变化才打），区分歌名与歌词。
     NSString *probeTitle = [info[self.keyTitle] isKindOfClass:[NSString class]] ? info[self.keyTitle] : nil;
@@ -321,6 +335,7 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
     NSString *songTitle = artistLong.length > 0 ? artistLong
         : (self.cachedSongTitle.length > 0 ? self.cachedSongTitle : probeAlbum);
     NSString *title = songTitle;
+    NSString *lyric = axs_lyricFromTitle(probeTitle, title, probeArtist, probeAlbum);
     // 无 now-playing info（title 空）清卡。
     if (title.length == 0) {
         [self clear];
@@ -346,20 +361,18 @@ static NSString *axs_fallbackSongFromArtist(NSString *artist) {
 
     self.lastInfo = info;
     self.lastPlaying = playing;
-    if (playing) {
-        [self startWavePolling];
-    } else {
-        [self stopWavePolling];
-    }
+    // 紧凑音乐岛不再显示波形，停止频谱轮询以降低常驻功耗。
+    [self stopWavePolling];
 
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
     activity.identifier = @"media";
     activity.kind = AxsXiaoyuActivityKindMedia;
     activity.title = title;
+    activity.lyric = lyric;
     activity.artwork = artwork;
     activity.playing = playing;
     activity.followsMusic = YES;
-    activity.audioLevels = self.currentLevels;
+    activity.audioLevels = nil;
     activity.launchPID = self.currentPID;
     activity.launchBundleIdentifier = [self axs_currentMediaBundleID];
     activity.mediaDuration = duration.doubleValue;

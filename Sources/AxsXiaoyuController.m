@@ -415,9 +415,10 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
 - (AxsXiaoyuSize)compactSizeForActivity:(AxsXiaoyuActivity *)activity {
     AxsXiaoyuSize size = AxsXiaoyuCompactBodySize(self.layout);
 
-    if (activity.text.length > 0 && size.width < 120.0 && self.layout.compactStyle == 1) {
+    NSString *compactText = activity.text.length > 0 ? activity.text : activity.lyric.length > 0 ? activity.lyric : activity.title;
+    if (compactText.length > 0 && size.width < 120.0 && self.layout.compactStyle == 1) {
         // Sides 样式带文字时按样本 keptSideForActivity 放宽一侧宽度。
-        CGFloat needed = 14.0 + 17.0 + 6.0 + MIN(140.0, [activity.text sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold]}].width) + 14.0;
+        CGFloat needed = 14.0 + 17.0 + 6.0 + MIN(140.0, [compactText sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold]}].width) + 14.0;
         size.width = MAX(size.width, self.layout.notchWidth + needed);
     }
     return size;
@@ -716,6 +717,12 @@ static void AxsXiaoyuDarwinHandler(CFNotificationCenterRef center, void *observe
     AxsXiaoyuActivity *activity = [self currentActivity];
     if (activity == nil) return;
     if (activity.kind == AxsXiaoyuActivityKindBiometric) return; // 面容卡不响应点击展开大卡片
+    if (activity.kind == AxsXiaoyuActivityKindMedia) {
+        // 音乐：点击暂停/播放，长按才打开来源 App；不再展开大卡片。
+        [self haptic];
+        if (activity.primaryAction) activity.primaryAction();
+        return;
+    }
     if (self.expanded) {
         // 展开态点击内容：执行主动作或打开来源 App。
         if (activity.primaryAction) { [self haptic]; activity.primaryAction(); return; }

@@ -5,338 +5,324 @@
 	<key>items</key>
 	<array>
 		<dict>
-			<key>footerText</key>
-			<string>刘海内的音乐</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>刘海内的音乐</string>
 			<key>label</key>
 			<string>正在播放</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>正在播放</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>media</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>正在播放</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>封面光晕</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>musicGlow</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>封面光晕</string>
 		</dict>
 		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>显示歌曲标题</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.axs.xiaoyu</string>
-			<key>key</key>
-			<string>mediaTitle</string>
 			<key>PostNotification</key>
 			<string>com.axs.xiaoyu/prefs</string>
-		</dict>
-		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>暂停音乐后保留卡片</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>pausedMedia</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>暂停音乐后保留卡片</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>刘海内显示通话</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>刘海内显示通话</string>
 			<key>label</key>
 			<string>通话</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>通话</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>calls</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>通话</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>来电时展开</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expandIncomingCalls</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>来电时展开</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>图标旁显示通话时长</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>callTimeLeading</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>图标旁显示通话时长</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>隐藏来电横幅</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>hideCallBanner</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>隐藏来电横幅</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>未接来电</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>missedCalls</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>未接来电</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>刘海内显示音量与铃声</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>刘海内显示音量与铃声</string>
 			<key>label</key>
 			<string>音量提示</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>铃声与系统音量</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expVolumeSystem</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>铃声与系统音量</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>刘海内显示的内容</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>刘海内显示的内容</string>
 			<key>label</key>
 			<string>更多</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>计时器与秒表</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>timer</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>计时器与秒表</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>屏幕录制</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>recording</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>屏幕录制</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>隐藏状态栏胶囊</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>hideRecordingPill</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>隐藏状态栏胶囊</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>麦克风与相机</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>sensorDot</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>麦克风与相机</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>屏幕镜像</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>mirroring</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>屏幕镜像</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>手电筒</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>flashlight</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>手电筒</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>应用下载与更新</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>appInstalls</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>应用下载与更新</string>
 		</dict>
 		<dict>
-			<key>footerText</key>
-			<string>更多手电筒样式</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>更多手电筒样式</string>
 			<key>label</key>
 			<string>手电筒</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>高级手电筒</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expFlashlight</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>高级手电筒</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>光束样式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expFlashlightBeam</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>光束样式</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>新版光束样式</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expFlashlightModern</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>新版光束样式</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.axs.xiaoyu/prefs</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>实时取色</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.axs.xiaoyu</string>
 			<key>key</key>
 			<string>expFlashlightLiveColour</string>
-			<key>PostNotification</key>
-			<string>com.axs.xiaoyu/prefs</string>
+			<key>label</key>
+			<string>实时取色</string>
 		</dict>
 	</array>
 	<key>title</key>
