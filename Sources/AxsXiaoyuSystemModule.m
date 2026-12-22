@@ -845,7 +845,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
             if ([mgr respondsToSelector:sel]) locked = ((BOOL(*)(id, SEL))[mgr methodForSelector:sel])(mgr, sel);
         } @catch (NSException *e) {}
         if (locked) {
-            if (!g_bioLastLocked || !g_bioSuccessLatch) {
+            if (g_bioUIState != 4 && !g_bioLastLocked) {
                 // 真正重新锁屏，或仍在锁屏且没有成功态：清理上一轮识别卡，等下一轮 12 事件重建。
                 g_bioSuccessLatch = NO;
                 g_bioUIState = 0;
@@ -857,6 +857,12 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
             g_bioOngoing = NO;
         }
         g_bioLastLocked = locked;
+        if (locked) {
+            __weak typeof(self) weakSelf = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [weakSelf axs_checkPasscodeUI];
+            });
+        }
     }
     // lockstate / hasBlankedScreen / network_change：仅探针，供后续锁屏联动与飞行 / 网络标定。
 }
@@ -1354,9 +1360,9 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleBiometricEvent:(unsigned long long)event {
-    // 成功后系统还会补发 3、甚至再一次 12 等收尾事件，不能让它们把成功卡覆盖回“面容识别”。
-    if (g_bioSuccessLatch && event != 4) return;
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
+    // 成功后系统还会补发 3、10、12 等收尾/下一次尝试事件；成功卡展示的 2.5 秒内忽略这些补发。
+    if (g_bioSuccessLatch) return;
     BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
     if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) {
         g_bioOngoing = NO;
@@ -1368,8 +1374,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         return;
     }
 
-    // 样本实证：event 4 = 识别成功；9/10/11 = 未识别（失败）。
-    // 真机一次识别序列 12,21,29,31,28,13,16,2,10,30；12 为新一轮开始，30/2 为收尾。
+    // 真机实证：4=识别成功；9/10/11=未识别（失败）；12/21/29/31/28/13/16=新一轮识别过程；2/30 为单轮收尾。
     if (event == 4) {
         g_bioSuccessLatch = YES;
         g_bioUIState = 3;
@@ -1377,6 +1382,15 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         [self axs_publishBiometricState:1 ident:ident];
         [self axs_biometricHaptic:YES];
         axs_xiaoyu_log(@"bio: matched success, showing success state");
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            AxsXiaoyuSystemModule *ss = weakSelf;
+            if (ss == nil || g_bioUIState != 3) return;
+            g_bioSuccessLatch = NO;
+            g_bioUIState = 0;
+            [ss.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"biometric"]];
+            axs_xiaoyu_log(@"bio: success state auto dismissed after 2.5s");
+        });
         return;
     }
     if (event == 9 || event == 10 || event == 11) {
@@ -1385,22 +1399,80 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         g_bioOngoing = NO;
         [self axs_publishBiometricState:2 ident:ident];
         axs_xiaoyu_log(@"bio: not recognised, showing failure state");
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.45 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [weakSelf axs_checkPasscodeUI];
+        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [weakSelf axs_checkPasscodeUI];
+        });
         return;
     }
+    // 失败态/键盘态下 2、30、3、0 是本轮收尾，不改变画面；其余事件说明系统开始重新识别。
+    if ((g_bioUIState == 2 || g_bioUIState == 4) && (event == 2 || event == 30 || event == 3 || event == 0)) return;
     if (event == 12) {
-        // 新的一轮识别开始：无论上次失败与否都恢复“面容识别”呼吸动画。
         g_bioUIState = 1;
         g_bioOngoing = YES;
         [self axs_publishBiometricState:0 ident:ident];
         axs_xiaoyu_log(@"bio: new attempt, showing recognizing state");
         return;
     }
-    if (g_bioUIState == 2 || g_bioUIState == 3) return; // 失败/成功态保持到下一轮或解锁
-    if (event == 3 || event == 0) return; // 收尾事件不覆盖识别中
-    if (g_bioUIState == 0) g_bioUIState = 1;
+    if (g_bioUIState == 1 && (event == 2 || event == 30 || event == 3 || event == 0)) return;
+    g_bioUIState = 1;
     g_bioOngoing = YES;
     [self axs_publishBiometricState:0 ident:ident];
     axs_xiaoyu_log(@"bio: ongoing, showing recognizing state");
+}
+
+- (BOOL)axs_viewSubtreeIsPasscode:(UIView *)view {
+    if (view == nil || view.hidden || view.alpha < 0.05) return NO;
+    NSString *cls = NSStringFromClass(view.class).lowercaseString;
+    if ([cls containsString:@"passcode"] || [cls containsString:@"keypad"] ||
+        [cls containsString:@"pinentry"] || [cls containsString:@"lockview"]) {
+        if (view.window != nil && !view.window.hidden && view.window.alpha > 0.05) return YES;
+    }
+    for (UIView *sub in view.subviews) {
+        if ([self axs_viewSubtreeIsPasscode:sub]) return YES;
+    }
+    return NO;
+}
+
+- (BOOL)axs_passcodeUIVisible {
+    NSMutableString *found = [NSMutableString string];
+    BOOL visible = NO;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        for (UIWindow *w in [(UIWindowScene *)scene windows]) {
+            if (w.hidden || w.alpha < 0.05) continue;
+            NSString *wcls = NSStringFromClass(w.class);
+            if (![wcls containsString:@"CoverSheet"] && ![wcls containsString:@"LockScreen"] &&
+                ![wcls containsString:@"Wallpaper"]) continue;
+            if ([self axs_viewSubtreeIsPasscode:w]) { visible = YES; [found appendFormat:@" %@", wcls]; }
+        }
+    }
+    static NSString *lastLogged = nil;
+    NSString *sig = visible ? found : @"none";
+    if (![sig isEqualToString:lastLogged]) {
+        lastLogged = [sig copy];
+        axs_xiaoyu_log(@"bio passcode UI: %@", sig);
+    }
+    return visible;
+}
+
+- (void)axs_checkPasscodeUI {
+    if (g_bioSuccessLatch) return;
+    NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
+    BOOL passcode = [self axs_passcodeUIVisible];
+    if (passcode) {
+        if (g_bioUIState != 4) {
+            g_bioUIState = 4;
+            [self axs_publishBiometricState:3 ident:ident];
+            axs_xiaoyu_log(@"bio: passcode page visible, showing keyboard icon");
+        }
+    } else if (g_bioUIState == 4) {
+        g_bioUIState = 0;
+        [self.controller removeActivityWithIdentifier:ident];
+    }
 }
 
 - (void)axs_biometricHaptic:(BOOL)success {
@@ -1429,44 +1501,41 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 
 // 面容状态上岛：state=0 识别中（faceid+面容识别），state=1 成功（对勾绿+已解锁），state=2 失败（红色 faceid+未识别）。
 - (void)axs_publishBiometricState:(NSInteger)state ident:(NSString *)ident {
+    // state=0 识别中（绿色3D光环+面容识别），1 成功（圆环+对勾+已解锁，2.5秒自动消失），
+    // 2 失败（红色faceid图标，跟随下一轮重新识别），3 密码页（键盘图标）。
+    [self.controller removeActivityWithIdentifier:@"axs.x.lockstate"];
     AxsXiaoyuActivity *activity = [[AxsXiaoyuActivity alloc] init];
     activity.identifier = ident;
     activity.kind = AxsXiaoyuActivityKindBiometric;
     activity.biometricState = state;
     activity.priority = 20;
 
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:16.0
-                                                                                    weight:UIImageSymbolWeightSemibold];
-    UIImage *icon = nil;
     BOOL persistent = NO;
     NSTimeInterval expire = 2.6;
     if (state == 1) {
-        icon = [UIImage systemImageNamed:@"checkmark.circle.fill" withConfiguration:cfg];
         activity.title = @"已解锁";
-        activity.tintColor = [UIColor colorWithRed:0.20 green:0.79 blue:0.36 alpha:1.0];
-        activity.pulsesIcon = YES;
-        persistent = YES;
+        activity.tintColor = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0];
+        expire = 2.5;
     } else if (state == 2) {
-        icon = [UIImage systemImageNamed:@"faceid" withConfiguration:cfg];
-        activity.title = @"未识别";
+        activity.title = @"";
         activity.tintColor = [UIColor systemRedColor];
         persistent = YES;
+        expire = 0.0;
+    } else if (state == 3) {
+        activity.title = @"";
+        activity.icon = [UIImage systemImageNamed:@"keyboard.fill"] ?: [UIImage systemImageNamed:@"keyboard"];
+        activity.tintColor = [UIColor whiteColor];
+        persistent = YES;
+        expire = 0.0;
     } else {
-        icon = [UIImage systemImageNamed:@"faceid" withConfiguration:cfg];
         activity.title = @"面容识别";
         activity.tintColor = [UIColor whiteColor];
         expire = 2.6;
     }
-    if (icon == nil) icon = [UIImage systemImageNamed:@"faceid" withConfiguration:cfg];
-    activity.icon = icon;
     activity.staysUntilDismissed = persistent;
     activity.duration = 0;
     [self.controller updateActivity:activity];
-    if (persistent) {
-        [self axs_resetExpireTimerForIdentifier:ident expireAfter:0.0];
-    } else {
-        [self axs_resetExpireTimerForIdentifier:ident expireAfter:expire];
-    }
+    [self axs_resetExpireTimerForIdentifier:ident expireAfter:persistent ? 0.0 : expire];
 }
 
 - (void)axs_publishBiometricSnapshot:(BOOL)presented {
