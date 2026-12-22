@@ -86,6 +86,7 @@ static id g_lastScreenCapturer = nil;
 // 锁屏 Face ID：缓存 SBUIBiometricResource 单例，保持观察者注册不被释放。
 static id g_bioResource = nil;
 static BOOL g_bioOngoing = NO;
+static BOOL g_bioSuccessLatch = NO;
 static unsigned long long g_bioLastEvent = 0;
 
 static IMP g_origVolume = NULL;
@@ -832,6 +833,8 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         [self axs_publishBiometricSnapshot:YES];
     } else if ([note hasSuffix:@"LocalAuthentication.ui.dismissed"]) {
         [self axs_publishBiometricSnapshot:NO];
+    } else if ([note isEqualToString:@"com.apple.springboard.lockstate"]) {
+        g_bioSuccessLatch = NO;
     }
     // lockstate / hasBlankedScreen / network_change：仅探针，供后续锁屏联动与飞行 / 网络标定。
 }
@@ -1329,16 +1332,14 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)axs_handleBiometricEvent:(unsigned long long)event {
-    static BOOL bioSuccessLatch = NO;
-    // 新的识别周期开始（12 为一次认证启动），清掉上次成功的门闩。
-    if (event == 12) bioSuccessLatch = NO;
     // Face ID 匹配成功：在锁屏（尚未上滑进桌面）就持续显示解锁岛，直到真正解锁后由解锁事件替换为短暂卡片。
     if (event == 4) {
-        bioSuccessLatch = YES;
+        g_bioSuccessLatch = YES;
         [self axs_publishLockScreenUnlockActivity];
     }
-    // 成功后系统还会补发 3 等收尾事件，不能让它们把“已解锁/锁头”卡覆盖回“面容识别”。
-    if (bioSuccessLatch && event != 4) return;
+    // 成功后系统还会补发 3、甚至再一次 12 等收尾事件，不能让它们把“已解锁/锁头”卡覆盖回“面容识别”。
+    // 门闩在 lockstate 通知时复位（见 axs_handleDarwin:）。
+    if (g_bioSuccessLatch && event != 4) return;
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
     BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
     if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) {
