@@ -66,7 +66,7 @@ jobs:
 
       - name: Bump Package Version
         run: |
-          VERSION="5.2.0-35"
+          VERSION="5.2.0-36"
           sed -i "s/^Version: .*/Version: ${VERSION}/" control
 
       - name: Build rootless

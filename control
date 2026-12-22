@@ -1,6 +1,6 @@
 Package: com.axs.xiaoyu
 Name: 小雨
-Version: 5.2.0-35
+Version: 5.2.0-36
 Architecture: iphoneos-arm64
 Description: 刘海下方紧凑胶囊展示实时活动、音乐与系统事件（通话/音量/录屏/绿点/镜像/手电筒/电源/铃声/网络/专注/解锁/面容等），可展开操作，支持外观与手势自定义。
 Maintainer: Axs

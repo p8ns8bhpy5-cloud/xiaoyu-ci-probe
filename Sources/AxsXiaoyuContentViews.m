@@ -211,76 +211,45 @@
 
     self.clipsToBounds = YES;
 
-    UILabel *oldLabel = [self viewWithTag:902] ?: [[UILabel alloc] init];
-    UILabel *newLabel = [self viewWithTag:905] ?: [[UILabel alloc] init];
-    oldLabel.tag = 902;
-    newLabel.tag = 905;
-    for (UILabel *label in @[oldLabel, newLabel]) {
-        if (label.superview != self) {
-            label.translatesAutoresizingMaskIntoConstraints = YES;
-            label.textColor = [UIColor whiteColor];
-            label.lineBreakMode = NSLineBreakByClipping;
-            label.clipsToBounds = NO;
-            [self addSubview:label];
-        }
+    UILabel *lyricLabel = [self viewWithTag:902] ?: [[UILabel alloc] init];
+    UILabel *legacyLabel = [self viewWithTag:905];
+    if (legacyLabel != nil) legacyLabel.hidden = YES;
+    lyricLabel.tag = 902;
+    if (lyricLabel.superview != self) {
+        lyricLabel.translatesAutoresizingMaskIntoConstraints = YES;
+        lyricLabel.textColor = [UIColor whiteColor];
+        lyricLabel.lineBreakMode = NSLineBreakByClipping;
+        lyricLabel.clipsToBounds = NO;
+        [self addSubview:lyricLabel];
     }
+
     NSString *lyric = a.lyric.length > 0 ? a.lyric : (a.title.length > 0 ? a.title : a.subtitle);
-    if (![newLabel.text isEqualToString:lyric]) {
-        if (newLabel.text.length > 0) {
-            oldLabel.text = newLabel.text;
-            oldLabel.alpha = 1.0;
-            oldLabel.hidden = NO;
-            newLabel.text = lyric;
-            newLabel.alpha = 0.0;
-            [UIView animateWithDuration:0.28 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
-                oldLabel.alpha = 0.0;
-                newLabel.alpha = 1.0;
-            } completion:nil];
-        } else {
-            oldLabel.text = nil;
-            oldLabel.hidden = YES;
-            newLabel.text = lyric;
-            newLabel.alpha = 1.0;
-        }
-        _lyricScrollX = 0.0;
+    BOOL lyricChanged = ![lyricLabel.text isEqualToString:lyric];
+    if (lyricChanged && lyricLabel.text.length > 0) {
+        [UIView transitionWithView:lyricLabel duration:0.28 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent animations:^{
+            lyricLabel.text = lyric;
+        } completion:nil];
     }
+    lyricLabel.text = lyric;
+    if (lyricChanged) _lyricScrollX = 0.0;
 
+    // 歌词固定同一字号，不随长短缩放；超长只在固定宽度内横向滚动。
     UIFont *lyricFont = [AxsXiaoyuContentView xy_fontWithSize:12.5 weight:UIFontWeightSemibold];
-    oldLabel.font = lyricFont;
-    newLabel.font = lyricFont;
+    lyricLabel.font = lyricFont;
 
-    CGFloat maxW = MAX(20.0, w - rightPad - x);
-    CGSize oldSize = [oldLabel.text sizeWithAttributes:@{NSFontAttributeName: lyricFont}];
-    CGSize newSize = [newLabel.text sizeWithAttributes:@{NSFontAttributeName: lyricFont}];
-    CGFloat gap = 18.0;
-    BOOL showOld = !oldLabel.hidden && oldLabel.text.length > 0;
-    CGFloat oldW = showOld ? oldSize.width : 0.0;
-    CGFloat newW = newSize.width;
-    CGFloat totalW = showOld ? oldW + gap + newW : newW;
+    CGFloat lyricW = MAX(20.0, w - rightPad - x);
+    CGSize lyricSize = [lyricLabel.text sizeWithAttributes:@{NSFontAttributeName: lyricFont}];
+    CGFloat labelH = MAX(15.0, lyricSize.height + 1.0);
+    CGRect lyricRect = CGRectMake(x, 4.0, lyricW, labelH);
 
-    CGFloat labelH = MAX(15.0, newSize.height + 1.0);
-    CGRect lyricRect = CGRectMake(x, 4.0, maxW, labelH);
-    if (totalW <= maxW) {
+    if (lyricSize.width <= lyricW) {
         _lyricScrollX = 0.0;
-        oldLabel.frame = CGRectMake(lyricRect.origin.x, lyricRect.origin.y, oldW, labelH);
-        newLabel.frame = CGRectMake(lyricRect.origin.x + (showOld ? oldW + gap : 0.0), lyricRect.origin.y, newW, labelH);
+        lyricLabel.frame = CGRectMake(lyricRect.origin.x, lyricRect.origin.y, lyricW, labelH);
         [self stopLyricTimer];
     } else {
-        CGFloat offset = _lyricScrollX;
-        if (showOld && offset >= oldW + gap) {
-            oldLabel.hidden = YES;
-            showOld = NO;
-            offset = 0.0;
-            _lyricScrollX = 0.0;
-        }
-        oldLabel.frame = CGRectMake(lyricRect.origin.x - offset, lyricRect.origin.y, oldW, labelH);
-        CGFloat newX = lyricRect.origin.x + (showOld ? oldW + gap : 0.0) - offset;
-        if (!showOld && newX + newW <= lyricRect.origin.x) {
-            offset = 0.0;
-            _lyricScrollX = 0.0;
-            newX = lyricRect.origin.x;
-        }
-        newLabel.frame = CGRectMake(newX, lyricRect.origin.y, newW, labelH);
+        CGFloat travel = lyricSize.width + 24.0;
+        if (_lyricScrollX > travel) _lyricScrollX = 0.0;
+        lyricLabel.frame = CGRectMake(lyricRect.origin.x - _lyricScrollX, lyricRect.origin.y, lyricSize.width, labelH);
         [self startLyricTimer];
     }
 
@@ -306,14 +275,15 @@
         _compactProgressGradient.endPoint = CGPointMake(1.0, 0.5);
         [fill.layer addSublayer:_compactProgressGradient];
     }
+    CGFloat lineW = MAX(20.0, lyricW - 6.0);
     CGFloat lineY = MIN(CGRectGetMaxY(lyricRect) + 2.0, h - 3.5);
-    track.frame = CGRectMake(x, lineY, maxW, 1.5);
+    track.frame = CGRectMake(x, lineY, lineW, 1.5);
     NSTimeInterval elapsed = a.mediaElapsed;
     if (a.playing && a.mediaDuration > 0.0) {
         elapsed = _baselineElapsed + (CACurrentMediaTime() - _baselineTime) * MAX(0.0, a.mediaRate);
     }
     CGFloat progress = (a.mediaDuration > 0.0) ? MIN(1.0, MAX(0.0, elapsed / a.mediaDuration)) : 0.0;
-    CGFloat fillW = maxW * progress;
+    CGFloat fillW = lineW * progress;
     fill.frame = CGRectMake(0.0, 0.0, fillW, 1.5);
     _compactProgressGradient.frame = fill.bounds;
     UIColor *glow = a.tintColor ?: [UIColor whiteColor];
@@ -357,7 +327,7 @@
     _lyricTimer = [NSTimer scheduledTimerWithTimeInterval:0.08 repeats:YES block:^(NSTimer *timer) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (strongSelf == nil) return;
-        strongSelf->_lyricScrollX += 2.2;
+        strongSelf->_lyricScrollX += 1.8;
         [strongSelf setNeedsLayout];
     }];
 }
