@@ -416,6 +416,29 @@
 - (void)bounce;
 @end
 
+static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
+    static NSArray<UIImage *> *frames = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSMutableArray<UIImage *> *arr = [NSMutableArray arrayWithCapacity:51];
+        NSArray<NSString *> *dirs = @[
+            @"/var/jb/Library/Application Support/AxsXiaoyu/smile",
+            @"/Library/Application Support/AxsXiaoyu/smile",
+        ];
+        for (NSUInteger i = 0; i <= 50; i++) {
+            UIImage *img = nil;
+            NSString *name = [NSString stringWithFormat:@"frame-%lu.png", (unsigned long)i];
+            for (NSString *dir in dirs) {
+                img = [UIImage imageWithContentsOfFile:[dir stringByAppendingPathComponent:name]];
+                if (img != nil) break;
+            }
+            if (img != nil) [arr addObject:[img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
+        }
+        frames = [arr copy];
+    });
+    return frames ?: @[];
+}
+
 @implementation AxsXiaoyuBiometricContentView {
     UIImageView *_bioIcon;
     NSInteger _bioState;
@@ -423,19 +446,11 @@
 
 - (void)axs_buildBioSubviewsIfNeeded {
     if (_bioIcon != nil) return;
-    // 三态只保留一个居中的大图标：原生锁头/原生笑脸，不再加载逐帧素材与文字。
+    // 岛内只保留居中的大锁头/笑脸图标：用素材包的锁头形象替换系统原生锁头，不再显示文字。
     _bioIcon = [[UIImageView alloc] init];
     _bioIcon.contentMode = UIViewContentModeScaleAspectFit;
     _bioIcon.tag = 903;
     [self addSubview:_bioIcon];
-}
-
-- (UIImage *)axs_lockIcon {
-    return [UIImage systemImageNamed:@"lock.fill"] ?: [UIImage systemImageNamed:@"lock"];
-}
-
-- (UIImage *)axs_smileIcon {
-    return [UIImage systemImageNamed:@"face.smiling"] ?: [UIImage systemImageNamed:@"face.smiling.inverse"] ?: [self axs_lockIcon];
 }
 
 - (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
@@ -450,15 +465,20 @@
         _bioIcon.transform = CGAffineTransformIdentity;
         _bioIcon.alpha = 1.0;
     }
+    NSArray<UIImage *> *frames = AxsXiaoyuSmileFrames();
+    UIImage *lockIcon = frames.count ? frames.firstObject : nil;
+    UIImage *smileIcon = frames.count ? frames.lastObject : nil;
+    if (lockIcon == nil) lockIcon = [UIImage systemImageNamed:@"lock.fill"] ?: [UIImage systemImageNamed:@"faceid"];
+    if (smileIcon == nil) smileIcon = [UIImage systemImageNamed:@"face.smiling"] ?: lockIcon;
+    UIColor *white = [UIColor whiteColor];
+    UIColor *red = [UIColor systemRedColor];
     _bioIcon.hidden = NO;
     _bioIcon.transform = CGAffineTransformIdentity;
     _bioIcon.alpha = 1.0;
-    UIColor *white = [UIColor whiteColor];
-    UIColor *red = [UIColor systemRedColor];
 
     if (state == 0) {
-        // 识别中：原生锁头居中呼吸。
-        _bioIcon.image = [self axs_lockIcon];
+        // 识别中：锁头呼吸。
+        _bioIcon.image = lockIcon;
         _bioIcon.tintColor = white;
         if (oldState != 0 || [_bioIcon.layer animationForKey:@"bio.breathe"] == nil) {
             CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
@@ -473,19 +493,34 @@
             [_bioIcon.layer addAnimation:glow forKey:@"bio.breathalpha"];
         }
     } else if (state == 1) {
-        // 解锁成功：变成原生笑脸并轻弹一下后停留。
-        _bioIcon.image = [self axs_smileIcon];
+        // 解锁成功：按素材包 51 帧从锁头变成笑脸并停留。
+        _bioIcon.image = smileIcon;
         _bioIcon.tintColor = white;
         if (oldState != 1) {
-            CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-            pop.values = @[@0.86, @1.12, @0.98, @1.0];
-            pop.keyTimes = @[@0.0, @0.4, @0.75, @1.0];
-            pop.duration = 0.35;
-            [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
+            if (frames.count >= 2) {
+                NSMutableArray *values = [NSMutableArray arrayWithCapacity:frames.count];
+                NSMutableArray<NSNumber *> *times = [NSMutableArray arrayWithCapacity:frames.count];
+                for (NSUInteger i = 0; i < frames.count; i++) {
+                    [values addObject:(__bridge id)frames[i].CGImage];
+                    [times addObject:@((CGFloat)i / 60.0)];
+                }
+                CAKeyframeAnimation *morph = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
+                morph.values = values;
+                morph.keyTimes = times;
+                morph.duration = 1.0;
+                morph.calculationMode = kCAAnimationDiscrete;
+                morph.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
+                [_bioIcon.layer addAnimation:morph forKey:@"bio.morph"];
+            } else {
+                CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+                pop.values = @[@0.86, @1.10, @0.98, @1.0];
+                pop.duration = 0.35;
+                [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
+            }
         }
     } else if (state == 2) {
-        // 识别失败：红色原生锁头居中抖动。
-        _bioIcon.image = [self axs_lockIcon];
+        // 识别失败：红色锁头居中抖动。
+        _bioIcon.image = lockIcon;
         _bioIcon.tintColor = red;
         if (oldState != 2 || [_bioIcon.layer animationForKey:@"bio.shake"] == nil) {
             CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
@@ -497,7 +532,7 @@
             [_bioIcon.layer addAnimation:fade forKey:@"bio.failfade"];
         }
     } else {
-        _bioIcon.image = [self axs_lockIcon];
+        _bioIcon.image = lockIcon;
         _bioIcon.tintColor = white;
     }
     [self setNeedsLayout];
@@ -515,7 +550,7 @@
 - (void)startPulse { }
 - (void)bounce {
     CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-    pop.values = @[@0.86, @1.12, @0.98, @1.0];
+    pop.values = @[@0.86, @1.10, @0.98, @1.0];
     pop.duration = 0.3;
     [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
 }
@@ -526,9 +561,10 @@
     [self xy_setBaseCompactHidden:YES];
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
-    // 图标居中并放大，占满刘海下方内容高度的大部分。
-    CGFloat iconSide = MIN(h - 3.0, 28.0);
-    _bioIcon.frame = CGRectMake((w - iconSide) * 0.5, (h - iconSide) * 0.5, iconSide, iconSide);
+    // 三态统一居中放大，对齐原生锁头位置，占满刘海下方内容高度。
+    CGFloat iconH = MIN(h - 2.0, 28.0);
+    CGFloat iconW = iconH * 147.0 / 132.0;
+    _bioIcon.frame = CGRectMake((w - iconW) * 0.5, (h - iconH) * 0.5, iconW, iconH);
 }
 @end
 
