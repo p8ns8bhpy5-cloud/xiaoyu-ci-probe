@@ -416,47 +416,26 @@
 - (void)bounce;
 @end
 
-static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
-    static NSArray<UIImage *> *frames = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        NSMutableArray<UIImage *> *arr = [NSMutableArray arrayWithCapacity:51];
-        NSArray<NSString *> *dirs = @[
-            @"/var/jb/Library/Application Support/AxsXiaoyu/smile",
-            @"/Library/Application Support/AxsXiaoyu/smile",
-            @"/var/jb/usr/lib/TweakInject/AxsXiaoyu/smile",
-        ];
-        for (NSUInteger i = 0; i <= 50; i++) {
-            UIImage *img = nil;
-            NSString *name = [NSString stringWithFormat:@"frame-%lu.png", (unsigned long)i];
-            for (NSString *dir in dirs) {
-                img = [UIImage imageWithContentsOfFile:[dir stringByAppendingPathComponent:name]];
-                if (img != nil) break;
-            }
-            if (img != nil) [arr addObject:[img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
-        }
-        frames = [arr copy];
-    });
-    return frames ?: @[];
-}
-
 @implementation AxsXiaoyuBiometricContentView {
     UIImageView *_bioIcon;
-    UILabel *_bioLabel;
     NSInteger _bioState;
 }
 
 - (void)axs_buildBioSubviewsIfNeeded {
     if (_bioIcon != nil) return;
-    // 锁头/笑脸动画素材（来自用户素材包）：锁头呼吸 -> 成功逐帧变成笑脸，失败红色锁头抖动。
+    // 三态只保留一个居中的大图标：原生锁头/原生笑脸，不再加载逐帧素材与文字。
     _bioIcon = [[UIImageView alloc] init];
     _bioIcon.contentMode = UIViewContentModeScaleAspectFit;
     _bioIcon.tag = 903;
     [self addSubview:_bioIcon];
-    _bioLabel = [[UILabel alloc] init];
-    _bioLabel.textAlignment = NSTextAlignmentCenter;
-    _bioLabel.lineBreakMode = NSLineBreakByClipping;
-    [self addSubview:_bioLabel];
+}
+
+- (UIImage *)axs_lockIcon {
+    return [UIImage systemImageNamed:@"lock.fill"] ?: [UIImage systemImageNamed:@"lock"];
+}
+
+- (UIImage *)axs_smileIcon {
+    return [UIImage systemImageNamed:@"face.smiling"] ?: [UIImage systemImageNamed:@"face.smiling.inverse"] ?: [self axs_lockIcon];
 }
 
 - (void)configureWithActivity:(AxsXiaoyuActivity *)activity {
@@ -471,73 +450,43 @@ static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
         _bioIcon.transform = CGAffineTransformIdentity;
         _bioIcon.alpha = 1.0;
     }
-
-    NSArray<UIImage *> *frames = AxsXiaoyuSmileFrames();
-    UIImage *lockIcon = frames.count ? frames.firstObject : nil;
-    UIImage *smileIcon = frames.count ? frames.lastObject : nil;
-    if (lockIcon == nil) lockIcon = [UIImage systemImageNamed:@"lock.fill"] ?: [UIImage systemImageNamed:@"faceid"];
-    if (smileIcon == nil) smileIcon = [UIImage systemImageNamed:@"face.smiling"] ?: lockIcon;
-
-    UIColor *green = [UIColor colorWithRed:0.25 green:1.0 blue:0.56 alpha:1.0];
-    UIColor *white = [UIColor whiteColor];
-    UIColor *red = [UIColor systemRedColor];
     _bioIcon.hidden = NO;
-    _bioLabel.hidden = NO;
     _bioIcon.transform = CGAffineTransformIdentity;
     _bioIcon.alpha = 1.0;
+    UIColor *white = [UIColor whiteColor];
+    UIColor *red = [UIColor systemRedColor];
 
     if (state == 0) {
-        // 识别中：锁头图标呼吸（缩放 + 明暗）。
-        _bioIcon.image = lockIcon;
+        // 识别中：原生锁头居中呼吸。
+        _bioIcon.image = [self axs_lockIcon];
         _bioIcon.tintColor = white;
-        _bioLabel.text = activity.title.length ? activity.title : @"面容识别";
-        _bioLabel.textColor = white;
         if (oldState != 0 || [_bioIcon.layer animationForKey:@"bio.breathe"] == nil) {
             CABasicAnimation *breathe = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
             breathe.fromValue = @0.86; breathe.toValue = @1.10;
-            breathe.duration = 0.95; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
+            breathe.duration = 1.0; breathe.autoreverses = YES; breathe.repeatCount = HUGE_VALF;
             breathe.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
             [_bioIcon.layer addAnimation:breathe forKey:@"bio.breathe"];
             CABasicAnimation *glow = [CABasicAnimation animationWithKeyPath:@"opacity"];
-            glow.fromValue = @0.68; glow.toValue = @1.0;
-            glow.duration = 0.95; glow.autoreverses = YES; glow.repeatCount = HUGE_VALF;
+            glow.fromValue = @0.72; glow.toValue = @1.0;
+            glow.duration = 1.0; glow.autoreverses = YES; glow.repeatCount = HUGE_VALF;
             glow.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
             [_bioIcon.layer addAnimation:glow forKey:@"bio.breathalpha"];
         }
     } else if (state == 1) {
-        // 解锁成功：按素材包的 51 帧离散动画，从锁头逐帧变成笑脸并停留。
-        _bioIcon.image = smileIcon;
+        // 解锁成功：变成原生笑脸并轻弹一下后停留。
+        _bioIcon.image = [self axs_smileIcon];
         _bioIcon.tintColor = white;
-        _bioLabel.text = activity.title.length ? activity.title : @"已解锁";
-        _bioLabel.textColor = green;
         if (oldState != 1) {
-            if (frames.count >= 2) {
-                NSMutableArray *values = [NSMutableArray arrayWithCapacity:frames.count];
-                NSMutableArray<NSNumber *> *times = [NSMutableArray arrayWithCapacity:frames.count];
-                for (NSUInteger i = 0; i < frames.count; i++) {
-                    [values addObject:(__bridge id)frames[i].CGImage];
-                    [times addObject:@((CGFloat)i / 60.0)];
-                }
-                CAKeyframeAnimation *morph = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
-                morph.values = values;
-                morph.keyTimes = times;
-                morph.duration = 1.0;
-                morph.calculationMode = kCAAnimationDiscrete;
-                morph.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
-                [_bioIcon.layer addAnimation:morph forKey:@"bio.morph"];
-            } else {
-                CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-                pop.values = @[@0.86, @1.10, @0.98, @1.0];
-                pop.keyTimes = @[@0.0, @0.4, @0.75, @1.0];
-                pop.duration = 0.35;
-                [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
-            }
+            CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+            pop.values = @[@0.86, @1.12, @0.98, @1.0];
+            pop.keyTimes = @[@0.0, @0.4, @0.75, @1.0];
+            pop.duration = 0.35;
+            [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
         }
     } else if (state == 2) {
-        // 识别失败：红色锁头图标抖动。
-        _bioIcon.image = lockIcon;
+        // 识别失败：红色原生锁头居中抖动。
+        _bioIcon.image = [self axs_lockIcon];
         _bioIcon.tintColor = red;
-        _bioLabel.hidden = YES;
         if (oldState != 2 || [_bioIcon.layer animationForKey:@"bio.shake"] == nil) {
             CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
             shake.values = @[@0, @-8, @8, @-6, @6, @-3, @3, @0];
@@ -548,9 +497,8 @@ static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
             [_bioIcon.layer addAnimation:fade forKey:@"bio.failfade"];
         }
     } else {
-        _bioIcon.image = lockIcon;
+        _bioIcon.image = [self axs_lockIcon];
         _bioIcon.tintColor = white;
-        _bioLabel.hidden = YES;
     }
     [self setNeedsLayout];
 }
@@ -567,7 +515,7 @@ static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
 - (void)startPulse { }
 - (void)bounce {
     CAKeyframeAnimation *pop = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
-    pop.values = @[@0.86, @1.10, @0.98, @1.0];
+    pop.values = @[@0.86, @1.12, @0.98, @1.0];
     pop.duration = 0.3;
     [_bioIcon.layer addAnimation:pop forKey:@"bio.smilepop"];
 }
@@ -578,20 +526,9 @@ static NSArray<UIImage *> *AxsXiaoyuSmileFrames(void) {
     [self xy_setBaseCompactHidden:YES];
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
-    CGFloat iconW = MIN(h - 4.0, 20.0);
-    CGFloat iconH = iconW * 132.0 / 147.0;
-    CGFloat pad = 14.0;
-    BOOL centered = (_bioState == 2);
-    CGFloat x = centered ? (w - iconW) * 0.5 : pad;
-    CGRect iconFrame = CGRectMake(x, (h - iconH) * 0.5, iconW, iconH);
-    _bioIcon.frame = iconFrame;
-    _bioLabel.hidden = centered;
-    if (centered) return;
-    x += iconW + 6.0;
-    _bioLabel.font = [AxsXiaoyuContentView xy_fontWithSize:14.0 weight:UIFontWeightSemibold];
-    CGSize ts = [_bioLabel.text sizeWithAttributes:@{NSFontAttributeName: _bioLabel.font}];
-    CGFloat maxW = MAX(8.0, w - x - pad);
-    _bioLabel.frame = CGRectMake(x, (h - ts.height) * 0.5, maxW, ts.height + 1.0);
+    // 图标居中并放大，占满刘海下方内容高度的大部分。
+    CGFloat iconSide = MIN(h - 3.0, 28.0);
+    _bioIcon.frame = CGRectMake((w - iconSide) * 0.5, (h - iconSide) * 0.5, iconSide, iconSide);
 }
 @end
 
