@@ -430,6 +430,8 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSTimer *> *expireTimers;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDate *> *lastNotifAt;
 @property (nonatomic, assign) BOOL observersInstalled;
+// 充电会话门控：一次插电只弹一次充电卡；拔电后复位，重新插电再弹。
+@property (nonatomic, assign) BOOL chargingSessionAnnounced;
 - (void)axs_xiaoyu_statusBarIndicatorsToHide:(BOOL *)hideRecording sensor:(BOOL *)hideSensor;
 @end
 
@@ -1057,10 +1059,20 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     device.batteryMonitoringEnabled = YES;
     float level = device.batteryLevel;
     NSUInteger state = (NSUInteger)device.batteryState; // 0 未知 1 未插电 2 充电 3 满电
+    BOOL plugged = (state == 2 || state == 3);
+    if (!plugged) {
+        // 拔掉电源：结束本次充电会话，下次插电可再次弹出一次。
+        if (self.chargingSessionAnnounced) axs_xiaoyu_log(@"battery: unplugged, charging session reset");
+        self.chargingSessionAnnounced = NO;
+    } else if (self.chargingSessionAnnounced) {
+        // 本次插电已经弹过：电量变化/状态重复回调不再重复上岛。
+        return;
+    }
     // 充电类（接入电源/充满）看「充电」开关，低电量/低电量模式看「低电量」开关。
     NSString *gate = (state == 2 || state == 3) ? @"charging" : @"battery";
     if (![self axs_gateSwitchKey:gate activitySuffix:@"battery"]) return;
 
+    if (plugged) self.chargingSessionAnnounced = YES;
     NSString *title = nil;
     BOOL charging = (state == 2);
     NSTimeInterval expire = 0.0;
