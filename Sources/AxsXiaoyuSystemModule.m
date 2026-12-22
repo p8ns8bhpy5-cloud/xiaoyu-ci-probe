@@ -432,6 +432,9 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
 @property (nonatomic, assign) BOOL observersInstalled;
 // 充电会话门控：一次插电只弹一次充电卡；拔电后复位，重新插电再弹。
 @property (nonatomic, assign) BOOL chargingSessionAnnounced;
+// 锁屏密码页实时跟随：轮询当前是否处于锁屏密码键盘页面，出现显示键盘图标，取消/消失立即移除。
+@property (nonatomic, strong) NSTimer *bioWatchTimer;
+@property (nonatomic, assign) NSInteger bioPasscodeMissCount;
 - (void)axs_xiaoyu_statusBarIndicatorsToHide:(BOOL *)hideRecording sensor:(BOOL *)hideSensor;
 @end
 
@@ -508,6 +511,9 @@ static void axs_ringerHUDPresentHook(id self, SEL _cmd, id hvc) {
     }
 
     axs_xiaoyu_log(@"system module started, nc+darwin observers=%lu", (unsigned long)darwin.count);
+
+    // 启动面容/密码页实时跟随轮询（0.2s，仅在锁屏时检查）。
+    [self axs_startBioWatchTimer];
 
     // 初始快照一次，便于探针确认当前音量 / 录屏 / 电池状态。
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -839,13 +845,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         [self axs_publishBiometricSnapshot:NO];
     } else if ([note isEqualToString:@"com.apple.springboard.lockstate"]) {
         // 面容三态与解锁共用同一张卡（同一 identifier）：解锁过程不删卡、不重建，避免岛收起后重新弹出。
-        BOOL locked = NO;
-        @try {
-            Class cl = NSClassFromString(@"SBLockScreenManager");
-            id mgr = [cl performSelector:NSSelectorFromString(@"sharedInstance")];
-            SEL sel = NSSelectorFromString(@"isUILocked");
-            if ([mgr respondsToSelector:sel]) locked = ((BOOL(*)(id, SEL))[mgr methodForSelector:sel])(mgr, sel);
-        } @catch (NSException *e) {}
+        BOOL locked = [self axs_deviceIsUILocked];
         if (locked) {
             if (g_bioUIState != 4 && !g_bioLastLocked) {
                 // 真正重新锁屏，或仍在锁屏且没有成功态：清理上一轮识别卡，等下一轮 12 事件重建。
@@ -1405,6 +1405,15 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
         });
         return;
     }
+    // 密码页显示期间，面容观察者的识别/失败/收尾事件都不能覆盖键盘卡。
+    if ([self axs_deviceIsUILocked] && [self axs_passcodeUIVisible]) {
+        if (g_bioUIState != 4) {
+            g_bioUIState = 4;
+            [self axs_publishBiometricState:3 ident:ident];
+            axs_xiaoyu_log(@"bio: passcode page active, keeping keyboard icon");
+        }
+        return;
+    }
     if (event == 9 || event == 10 || event == 11) {
         if (g_bioUIState != 2) [self axs_biometricHaptic:NO];
         g_bioUIState = 2;
@@ -1436,12 +1445,59 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     axs_xiaoyu_log(@"bio: ongoing, showing recognizing state");
 }
 
+- (BOOL)axs_deviceIsUILocked {
+    BOOL locked = NO;
+    @try {
+        Class cl = NSClassFromString(@"SBLockScreenManager");
+        id mgr = [cl performSelector:NSSelectorFromString(@"sharedInstance")];
+        SEL sel = NSSelectorFromString(@"isUILocked");
+        if ([mgr respondsToSelector:sel]) locked = ((BOOL(*)(id, SEL))[mgr methodForSelector:sel])(mgr, sel);
+    } @catch (NSException *e) {}
+    return locked;
+}
+
+- (void)axs_startBioWatchTimer {
+    [self.bioWatchTimer invalidate];
+    __weak typeof(self) weakSelf = self;
+    self.bioWatchTimer = [NSTimer scheduledTimerWithTimeInterval:0.2 repeats:YES block:^(NSTimer *timer) {
+        AxsXiaoyuSystemModule *ss = weakSelf;
+        if (ss == nil) { [timer invalidate]; return; }
+        @try { [ss axs_bioWatchTick]; }
+        @catch (NSException *e) { axs_xiaoyu_log(@"bio watch exception: %@", e.reason); }
+    }];
+}
+
+- (void)axs_bioWatchTick {
+    if (g_sysModule == nil) return;
+    BOOL locked = [self axs_deviceIsUILocked];
+    if (!locked) {
+        // 离开锁屏：密码页状态（键盘图标）必须立即结束。
+        if (g_bioUIState == 4) {
+            g_bioUIState = 0;
+            [self.controller removeActivityWithIdentifier:[kAxsXySysPrefix stringByAppendingString:@"biometric"]];
+            axs_xiaoyu_log(@"bio: left lock screen, keyboard icon removed");
+        }
+        return;
+    }
+    BOOL unlockOn = [[AxsXiaoyuConfig axs_xiaoyu_shared] axs_xiaoyu_boolForKey:@"unlock" defaultValue:YES];
+    if (![self axs_sysEnabled:@"expBiometrics"] && !unlockOn) return;
+    [self axs_checkPasscodeUI];
+}
+
 - (BOOL)axs_viewSubtreeIsPasscode:(UIView *)view {
     if (view == nil || view.hidden || view.alpha < 0.05) return NO;
+    if (view.window == nil || view.window.hidden || view.window.alpha < 0.05) return NO;
+    // 强信号 1：密码输入框成为第一响应者（取消密码页后会 resign，不会误报）。
+    if ([view isKindOfClass:[UITextField class]]) {
+        UITextField *tf = (UITextField *)view;
+        if (tf.isSecureTextEntry && tf.isFirstResponder) return YES;
+    }
+    // 强信号 2：密码页/数字键盘具体类名；不再用泛化的 "lockview"（锁屏根视图常驻，取消后仍误判）。
     NSString *cls = NSStringFromClass(view.class).lowercaseString;
     if ([cls containsString:@"passcode"] || [cls containsString:@"keypad"] ||
-        [cls containsString:@"pinentry"] || [cls containsString:@"lockview"]) {
-        if (view.window != nil && !view.window.hidden && view.window.alpha > 0.05) return YES;
+        [cls containsString:@"pinentry"] || [cls containsString:@"pinkeypad"] ||
+        [cls containsString:@"numberpad"] || [cls containsString:@"pinview"]) {
+        if (view.bounds.size.width > 1.0 && view.bounds.size.height > 1.0) return YES;
     }
     for (UIView *sub in view.subviews) {
         if ([self axs_viewSubtreeIsPasscode:sub]) return YES;
@@ -1452,13 +1508,14 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 - (BOOL)axs_passcodeUIVisible {
     NSMutableString *found = [NSMutableString string];
     BOOL visible = NO;
+    Class ourWinCls = NSClassFromString(@"AxsXiaoyuWindow");
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
         if (![scene isKindOfClass:[UIWindowScene class]]) continue;
         for (UIWindow *w in [(UIWindowScene *)scene windows]) {
             if (w.hidden || w.alpha < 0.05) continue;
+            if (ourWinCls != Nil && [w isKindOfClass:ourWinCls]) continue;
+            if (w.bounds.size.width < 100.0 || w.bounds.size.height < 100.0) continue;
             NSString *wcls = NSStringFromClass(w.class);
-            if (![wcls containsString:@"CoverSheet"] && ![wcls containsString:@"LockScreen"] &&
-                ![wcls containsString:@"Wallpaper"]) continue;
             if ([self axs_viewSubtreeIsPasscode:w]) { visible = YES; [found appendFormat:@" %@", wcls]; }
         }
     }
@@ -1476,14 +1533,20 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
     NSString *ident = [kAxsXySysPrefix stringByAppendingString:@"biometric"];
     BOOL passcode = [self axs_passcodeUIVisible];
     if (passcode) {
+        self.bioPasscodeMissCount = 0;
         if (g_bioUIState != 4) {
             g_bioUIState = 4;
             [self axs_publishBiometricState:3 ident:ident];
             axs_xiaoyu_log(@"bio: passcode page visible, showing keyboard icon");
         }
     } else if (g_bioUIState == 4) {
+        // 连续两次（约 0.4s）都检测不到密码页才撤键盘卡，避免入场动画瞬间误清；取消后会自动撤掉。
+        self.bioPasscodeMissCount += 1;
+        if (self.bioPasscodeMissCount < 2) return;
+        self.bioPasscodeMissCount = 0;
         g_bioUIState = 0;
         [self.controller removeActivityWithIdentifier:ident];
+        axs_xiaoyu_log(@"bio: passcode page dismissed, keyboard icon removed");
     }
 }
 
@@ -1945,6 +2008,7 @@ static void axs_xiaoyu_sys_darwinCallback(CFNotificationCenterRef center, void *
 }
 
 - (void)dealloc {
+    [self.bioWatchTimer invalidate];
     for (NSTimer *t in self.expireTimers.allValues) { [t invalidate]; }
     [self.expireTimers removeAllObjects];
     CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
